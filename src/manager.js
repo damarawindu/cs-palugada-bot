@@ -8,6 +8,7 @@ const QRCode = require('qrcode');
 const { HttpsProxyAgent } = require('https-proxy-agent');
 const { ruleReply, llmReply, openAiReply } = require('./brain');
 const settings = require('./settings');
+const { cekOngkir } = require('./ongkir');
 
 const DATA = settings.DATA;
 const NUMBERS_FILE = path.join(DATA, 'numbers.json');
@@ -197,7 +198,7 @@ async function startNumber(phone) {
 
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') return;
-    const S = settings.load();
+    const S = effectiveSettings(phone);
     for (const msg of messages) {
       const jid = msg.key.remoteJid || '';
       if (msg.key.fromMe) continue;
@@ -208,6 +209,7 @@ async function startNumber(phone) {
       if (!text.trim()) continue;
       if (!inst.sessions.has(jid)) inst.sessions.set(jid, { state: { step: 'chat' }, history: [] });
       const s = inst.sessions.get(jid);
+      s.lastAt = Date.now(); s.jid = jid; s.followedUp = false;
       s.history.push({ from: 'user', text });
       if (s.history.length > 30) s.history = s.history.slice(-30);
       if (S.aiHoursOn) {
@@ -224,8 +226,16 @@ async function startNumber(phone) {
         log('chats.jsonl', { phone, jid, in: text, out: '' });
         continue;
       }
-      let reply;
-      try {
+      let reply = null;
+      const ongkirMatch = text.toLowerCase().match(/ongk(?:ir|r)[^a-z]*ke\s+([a-z ]{3,30})/) ||
+        text.toLowerCase().match(/kirim ke\s+([a-z ]{3,30})/);
+      if (ongkirMatch && process.env.AGENWEBSITE_API_KEY) {
+        try {
+          const t = await cekOngkir(S, ongkirMatch[1].replace(/\b(kak|berapa|brp|ya|dong)\b/g, '').trim());
+          if (t) reply = { text: t };
+        } catch (e) { /* jatuh ke otak biasa */ }
+      }
+      if (!reply) try {
         reply = S.brainMode === 'llm'
           ? await llm(S, s.history)
           : ruleReply(text, s.state, S);
@@ -261,10 +271,31 @@ function stopNumber(phone) {
   if (inst) { inst.status = 'stopped'; try { inst.sock?.end(); } catch (_) {} instances.delete(phone); }
   return statusOf(phone);
 }
+// Satu nomor = satu produk: nomor bisa dikunci ke satu produk,
+// knowledge umum tetap berlaku, knowledge berlabel produk lain disembunyikan.
+function effectiveSettings(phone) {
+  const S = settings.load();
+  const saved = loadNumbers().find((n) => n.phone === phone);
+  const produk = saved?.produk || '';
+  if (!produk) return S;
+  const p = (S.products || []).find((x) => x.nama === produk);
+  return { ...S,
+    products: p ? [p] : [],
+    productName: p ? p.nama : S.productName,
+    price: p ? Number(p.harga) : S.price,
+    knowledge: (S.knowledge || []).filter((k) => !k.produk || k.produk === produk),
+  };
+}
+function setNumberProduct(phone, produk) {
+  const list = loadNumbers();
+  const n = list.find((x) => x.phone === phone);
+  if (n) { n.produk = produk || ''; saveNumbers(list); }
+  return statusOf(phone);
+}
 function statusOf(phone) {
   const inst = instances.get(phone);
   const saved = loadNumbers().find((n) => n.phone === phone);
-  return { phone, label: saved?.label || '', enabled: saved?.enabled !== false,
+  return { phone, label: saved?.label || '', produk: saved?.produk || '', enabled: saved?.enabled !== false,
     status: inst ? inst.status : 'stopped',
     qrDataUrl: inst?.qrDataUrl || null, pairingCode: inst?.pairingCode || null,
     startedAt: inst?.startedAt || null };
@@ -317,4 +348,23 @@ async function testReply(text, mode) {
   }
   return { ...ruleReply(text, { step: 'chat' }, S), mode: 'rule' };
 }
-module.exports = { startNumber, stopNumber, listNumbers, addNumber, removeNumber, metrics, readLog, loadNumbers, llmReady, testReply, loadClosing, setClosingStatus, loadTickets, setTicketStatus, inbox, adminReply, setPaused, crm, analytics };
+function startFollowupLoop() {
+  setInterval(async () => {
+    const S = settings.load();
+    if (!S.followupOn) return;
+    const batas = (Number(S.followupHours) || 3) * 3600 * 1000;
+    for (const [phone, inst] of instances) {
+      if (!inst.sock || inst.status !== 'online') continue;
+      for (const s of inst.sessions.values()) {
+        if (s.followedUp || !s.lastAt || Date.now() - s.lastAt < batas) continue;
+        if (s.state.step === 'chat' || s.state.step === 'done') continue;
+        if (loadPaused().includes(s.jid)) continue;
+        s.followedUp = true;
+        await inst.sock.sendMessage(s.jid, { text:
+          `Halo Kak, kemarin ordernya belum selesai. ${S.productName} masih ready Rp${Number(S.price).toLocaleString('id-ID')}, mau dilanjutkan? Tinggal balas saja ya.` }).catch(() => {});
+        log('chats.jsonl', { phone, jid: s.jid, in: '', out: '(follow-up order belum selesai)', admin: true });
+      }
+    }
+  }, 10 * 60 * 1000);
+}
+module.exports = { startFollowupLoop, setNumberProduct, effectiveSettings, startNumber, stopNumber, listNumbers, addNumber, removeNumber, metrics, readLog, loadNumbers, llmReady, testReply, loadClosing, setClosingStatus, loadTickets, setTicketStatus, inbox, adminReply, setPaused, crm, analytics };

@@ -87,6 +87,12 @@ function createServer() {
         await manager.startNumber(added.phone);
         return send(res, 200, manager.listNumbers());
       }
+      const mp = p.match(/^\/api\/numbers\/(\d+)\/product$/);
+      if (mp && req.method === 'POST') {
+        const b = await bodyJson(req);
+        manager.setNumberProduct(mp[1], b.produk || '');
+        return send(res, 200, manager.listNumbers());
+      }
       const m = p.match(/^\/api\/numbers\/(\d+)\/(start|stop|remove)$/);
       if (m && req.method === 'POST') {
         if (m[2] === 'start') await manager.startNumber(m[1]);
