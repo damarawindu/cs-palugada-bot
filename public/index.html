@@ -144,7 +144,7 @@ async function testReply(){
   const text=document.getElementById('testText').value;
   const r=await api('/api/test',{method:'POST',body:JSON.stringify({text})});
   document.getElementById('testOut').innerHTML=
-    `<div class="testout">${esc(r.text)}<div class="muted" style="margin-top:8px">Mode: ${esc(r.mode)}${r.provider?' · '+esc(r.provider):''}${r.escalate?' · eskalasi admin':''}</div></div>`;
+    `<div class="testout">${esc(r.text)}<div class="muted" style="margin-top:8px">Mode: ${esc(r.mode)}${r.provider?' · '+esc(r.provider):''}${r.escalate?' · eskalasi admin':''}${r.error?' · error AI: '+esc(r.error):''}</div></div>`;
 }
 load(); setInterval(load,15000);
 </script></body></html>

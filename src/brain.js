@@ -60,7 +60,7 @@ Kalau ringkasan order sudah dikonfirmasi pelanggan, akhiri dengan
 baris [ORDER] diikuti ringkasan satu baris (dihapus sistem juga).${S.extraRules ? '\n\nATURAN TAMBAHAN TOKO:\n' + S.extraRules : ''}`; }
 
 function rp(n){return 'Rp'+Number(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
-const DICT = {brp:'berapa',hrg:'harga',ongkr:'ongkir',bsa:'bisa',bs:'bisa',gk:'tidak',ga:'tidak',gak:'tidak',nggak:'tidak',kk:'kak',ka:'kak',gan:'kak',sis:'kak',redi:'ready',kalong:'kalung',klng:'kalung',tf:'transfer',almt:'alamat',ordr:'order',psn:'pesan',bli:'beli',mhal:'mahal',rifund:'refund',krm:'kirim',sampe:'sampai',mw:'mau',pengen:'mau',bwt:'buat',yg:'yang',ori:'original',brg:'barang',ad:'ada',min:'kak',sopi:'shopee',tokped:'tokopedia'};
+const DICT = {brp:'berapa',hrg:'harga',ongkr:'ongkir',bsa:'bisa',bs:'bisa',gk:'tidak',ga:'tidak',gak:'tidak',nggak:'tidak',kk:'kak',ka:'kak',gan:'kak',sis:'kak',redi:'ready',kalong:'kalung',klng:'kalung',tf:'transfer',almt:'alamat',ordr:'order',psn:'pesan',bli:'beli',mhal:'mahal',rifund:'refund',krm:'kirim',sampe:'sampai',mw:'mau',pengen:'mau',bwt:'buat',yg:'yang',ori:'original',brg:'barang',ad:'ada',min:'kak',klo:'kalau',sopi:'shopee',tokped:'tokopedia'};
 
 function norm(raw) {
   return raw.toLowerCase().replace(/[^a-z0-9\s.]/g, ' ').split(/\s+/).filter(Boolean).map((w) => {
@@ -103,10 +103,18 @@ function ruleReply(raw, state, S) {
       return out('Oke Kak, belum aku proses ya. Bagian mana yang mau diubah?', { escalate: true });
     return out('Siap Kak, ordernya aku teruskan ke admin. Admin akan konfirmasi ongkir dan total pastinya sebelum paket dikirim. Makasih sudah belanja di Palugada.',
       { order: `${PROD} ${P} | ${state.buyerName} | ${state.address} | ${state.pay}` }); }
+  if ((t.includes('kalau rusak')||t.includes('klo rusak')||has(toks,'garansi')) && !has(toks,'sudah'))
+    return out('Sebentar ya Kak, soal garansi aku cekkan ke admin dulu biar tidak salah info.', { escalate: true });
   if (has(toks,'komplain')||has(toks,'refund')||has(toks,'retur')||has(toks,'rusak'))
     return out('Mohon maaf banget ya Kak. Boleh kirim foto/video barangnya di sini? Langsung aku teruskan ke admin buat dicek dan dibantu penyelesaiannya.', { escalate: true });
   if (has(toks,'bahan')||has(toks,'karat')||has(toks,'garansi')||has(toks,'ukuran')||has(toks,'warna'))
     return out('Sebentar ya Kak, aku cekkan ke admin dulu biar tidak salah info.', { escalate: true });
+  if (has(toks,'estimasi')||t.includes('berapa hari')||has(toks,'shopee')||has(toks,'tokopedia'))
+    return out('Sebentar ya Kak, aku cekkan ke admin dulu biar tidak salah info.', { escalate: true });
+  if (has(toks,'parfum')||has(toks,'tas'))
+    return out(`Untuk sekarang yang ready lewat chat ini ${PROD.toLowerCase()} ori ${P}, Kak. Produk lain menyusul.`);
+  if (has(toks,'toko')||has(toks,'pengiriman')||has(toks,'ekspedisi'))
+    return out(`Kami kirim dari ${ORIGIN} pakai ${EXP}, Kak.`);
   if (has(toks,'asli')||has(toks,'original')||has(toks,'kw')||has(toks,'palsu'))
     return out(`Ori, Kak. ${S.authenticity}`);
   if (has(toks,'ongkir')||has(toks,'ekspedisi')) {
@@ -117,7 +125,7 @@ function ruleReply(raw, state, S) {
   }
   if (has(toks,'kirim'))
     return out(`Kami kirim dari ${ORIGIN} pakai ${EXP}, Kak.`);
-  if (has(toks,'nego')||has(toks,'diskon')||has(toks,'mahal'))
+  if (has(toks,'nego')||has(toks,'diskon')||has(toks,'mahal')||has(toks,'kurang'))
     return out(`${P} itu sudah harga promo untuk ${PROD.toLowerCase()} ori, Kak, belum bisa kurang lagi. Mau aku catatkan ordernya?`);
   if (has(toks,'order')||has(toks,'pesan')||has(toks,'beli')||has(toks,'ambil')||has(toks,'mau')) {
     state.step = 'name';
@@ -133,8 +141,6 @@ function ruleReply(raw, state, S) {
     return out(`Ready, Kak.`);
   if (has(toks,'model')||has(toks,'foto')||has(toks,'realpict'))
     return out(`Model ${PROD.toLowerCase()}nya ada beberapa pilihan, Kak, semuanya ${P}. Kakak lagi lihat model yang mana? Kirim screenshot-nya saja, atau admin kirimkan foto model yang ready.`, { escalate: true });
-  if (has(toks,'parfum')||has(toks,'tas'))
-    return out(`Untuk sekarang yang ready lewat chat ini ${PROD.toLowerCase()} ori ${P}, Kak. Produk lain menyusul. Mau sekalian aku catatkan?`);
   if (has(toks,'halo')||has(toks,'hai')||has(toks,'pagi')||has(toks,'siang')||has(toks,'sore')||has(toks,'malam'))
     return out(S.greeting || `Halo Kak, selamat datang di ${S.shopName}. Mau tanya-tanya dulu atau langsung order ${PROD.toLowerCase()}nya?`);
   if (has(toks,'makasih')||t.includes('terima kasih'))

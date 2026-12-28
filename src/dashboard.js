@@ -34,7 +34,7 @@ function createServer() {
         return send(res, 200, fs.readFileSync(INDEX, 'utf8'), 'text/html; charset=utf-8');
       if (p === '/api/status') return send(res, 200, {
         numbers: manager.listNumbers(), settings: settings.load(),
-        llmReady: manager.llmReady() });
+        llmReady: manager.llmReady(settings.load().llmProvider) });
       if (p === '/api/update' && req.method === 'POST') {
         try { return send(res, 200, await updater.checkAndUpdate()); }
         catch (e) { return send(res, 500, { ok: false, error: e.message }); }

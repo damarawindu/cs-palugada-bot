@@ -24,7 +24,10 @@ const PROVIDERS = {
     base: 'https://api.openai.com/v1', model: 'gpt-6-luna' },
   gemini: { key: process.env.GEMINI_API_KEY || '', model: process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite' },
 };
-function llmReady() { return Object.values(PROVIDERS).some((p) => p.key); }
+function llmReady(provider) {
+  if (provider) return Boolean((PROVIDERS[provider] || {}).key);
+  return Object.values(PROVIDERS).some((p) => p.key);
+}
 async function llm(S, history) {
   const p = PROVIDERS[S.llmProvider] || PROVIDERS.qwen;
   if (!p.key) throw new Error('API key provider belum diisi');
