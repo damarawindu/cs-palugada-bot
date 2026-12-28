@@ -163,7 +163,7 @@ async function llmReply(history, apiKey, model, S) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: buildSystemPrompt(S) }] },
         contents,
-        generationConfig: { temperature: 0.4, maxOutputTokens: 500 },
+        generationConfig: { maxOutputTokens: 500 },
       }),
     });
   if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);

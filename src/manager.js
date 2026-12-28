@@ -22,7 +22,7 @@ const PROVIDERS = {
     base: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
   openai: { key: process.env.OPENAI_API_KEY || '',
     base: 'https://api.openai.com/v1', model: 'gpt-6-luna' },
-  gemini: { key: process.env.GEMINI_API_KEY || '', model: process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite' },
+  gemini: { key: process.env.GEMINI_API_KEY || '', model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' },
 };
 function llmReady(provider) {
   if (provider) return Boolean((PROVIDERS[provider] || {}).key);
