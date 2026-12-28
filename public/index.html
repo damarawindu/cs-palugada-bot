@@ -145,8 +145,21 @@ code{background:#eef1f4;padding:2px 7px;border-radius:6px}
 <div class="row"><div style="flex:1"><label>Mulai</label><input id="aiStart" type="time" value="06:00"></div>
 <div style="flex:1"><label>Selesai</label><input id="aiEnd" type="time" value="23:00"></div>
 <button class="btn" onclick="saveHours()">Simpan jam</button></div>
+<div class="row" style="justify-content:space-between;margin-top:14px"><div><b>Follow-up order belum selesai</b><div class="muted">Ingatkan sekali pelanggan yang berhenti di tengah order (hanya yang sudah chat duluan)</div></div>
+<button class="btn ghost" id="followupBtn" onclick="toggleFollowup()">Nonaktif</button></div>
 <div class="row" style="justify-content:space-between;margin-top:14px"><div><b>Rating kepuasan (CSAT)</b><div class="muted">Bot menanyakan rating setelah order tercatat</div></div>
 <button class="btn ghost" id="csatBtn" onclick="toggleCsat()">Nonaktif</button></div></div>
+
+<div class="card"><h2>Ekspedisi per wilayah &amp; promo ongkir</h2><div class="sub">Bot memilih ekspedisi berdasarkan provinsi tujuan. Timur: Papua, Maluku, NTT/NTB, Sulawesi. Barat: sisanya.</div>
+<div class="row"><div style="flex:1"><label>Indonesia timur</label><select id="courierEast">
+<option value="sap">SAP Express</option><option value="jnt">J&amp;T Express</option><option value="jne">JNE</option><option value="sicepat">SiCepat</option><option value="lion">Lion Parcel</option></select></div>
+<div style="flex:1"><label>Indonesia barat</label><select id="courierWest">
+<option value="jnt">J&amp;T Express</option><option value="sap">SAP Express</option><option value="jne">JNE</option><option value="sicepat">SiCepat</option><option value="lion">Lion Parcel</option></select></div></div>
+<div class="row"><div style="flex:1"><label>Promo potongan ongkir (Rp)</label><input id="promoRp" type="number" min="0" placeholder="0 = tidak ada"></div>
+<div style="flex:1"><label>atau persen (%)</label><input id="promoPersen" type="number" min="0" max="100" placeholder="100 = gratis ongkir"></div>
+<div style="flex:1"><label>Min. belanja (Rp)</label><input id="promoMin" type="number" min="0" placeholder="0 = semua"></div></div>
+<p><button class="btn" onclick="saveOngkir()">Simpan ekspedisi &amp; promo</button></p>
+<p class="muted">Catatan: Ninja belum tersedia di layanan cek ongkir gratis ini. Untuk barat sementara pakai J&amp;T; Ninja bisa ditambah lewat RajaOngkir.</p></div>
 <section class="page" id="page-crm">
 <div class="top"><div><h1>Pelanggan</h1><p>Riwayat, label, dan nilai tiap pelanggan</p></div></div>
 <div class="card"><div id="crmList"></div></div>
@@ -250,7 +263,7 @@ async function load(){
  const tbl=(rows,cols)=>rows.length?`<table>${rows.slice(0,15).map(r=>'<tr>'+cols.map(c=>`<td>${esc(c(r))}</td>`).join('')+'</tr>').join('')}</table>`:'<p class="muted">Belum ada data.</p>';
  document.getElementById('chats').innerHTML=tbl(chats,[r=>r.at.slice(5,16).replace('T',' '),r=>r.in,r=>r.out]);
  document.getElementById('escalations').innerHTML=tbl(escList,[r=>r.at.slice(5,16).replace('T',' '),r=>r.in]);
- renderClosing();renderInbox();renderTickets();renderCrm();renderAnalytics();renderPerilaku();
+ renderClosing();renderInbox();renderTickets();renderCrm();renderAnalytics();renderPerilaku();renderOngkir();
  if(!document.getElementById('kKata').matches(':focus')&&!document.getElementById('kJawab').matches(':focus'))renderKnowledge();
 }
 async function addNumber(){
@@ -372,6 +385,7 @@ async function renderAnalytics(){
 function renderPerilaku(){
   document.getElementById('hoursBtn').textContent=settings.aiHoursOn?'Aktif':'Nonaktif';
   document.getElementById('csatBtn').textContent=settings.csatOn?'Aktif':'Nonaktif';
+  document.getElementById('followupBtn').textContent=settings.followupOn?'Aktif':'Nonaktif';
   if(document.activeElement.id!=='aiStart')document.getElementById('aiStart').value=settings.aiStart||'06:00';
   if(document.activeElement.id!=='aiEnd')document.getElementById('aiEnd').value=settings.aiEnd||'23:00';
 }
@@ -379,10 +393,32 @@ async function toggleHours(){settings.aiHoursOn=!settings.aiHoursOn;
   await api('/api/settings',{method:'POST',body:JSON.stringify({aiHoursOn:settings.aiHoursOn})});renderPerilaku();}
 async function toggleCsat(){settings.csatOn=!settings.csatOn;
   await api('/api/settings',{method:'POST',body:JSON.stringify({csatOn:settings.csatOn})});renderPerilaku();}
+async function toggleFollowup(){settings.followupOn=!settings.followupOn;
+  await api('/api/settings',{method:'POST',body:JSON.stringify({followupOn:settings.followupOn})});renderPerilaku();}
 async function saveHours(){
   settings.aiStart=document.getElementById('aiStart').value;settings.aiEnd=document.getElementById('aiEnd').value;
   await api('/api/settings',{method:'POST',body:JSON.stringify({aiStart:settings.aiStart,aiEnd:settings.aiEnd})});
   alert('Jam kerja AI tersimpan.');
+}
+
+
+function renderOngkir(){
+  if(document.activeElement.id.startsWith('courier')||document.activeElement.id.startsWith('promo'))return;
+  document.getElementById('courierEast').value=settings.courierEast||'sap';
+  document.getElementById('courierWest').value=settings.courierWest||'jnt';
+  document.getElementById('promoRp').value=settings.promoOngkirRp||0;
+  document.getElementById('promoPersen').value=settings.promoOngkirPersen||0;
+  document.getElementById('promoMin').value=settings.promoMinBelanja||0;
+}
+async function saveOngkir(){
+  const patch={courierEast:document.getElementById('courierEast').value,
+    courierWest:document.getElementById('courierWest').value,
+    promoOngkirRp:Number(document.getElementById('promoRp').value)||0,
+    promoOngkirPersen:Number(document.getElementById('promoPersen').value)||0,
+    promoMinBelanja:Number(document.getElementById('promoMin').value)||0};
+  Object.assign(settings,patch);
+  await api('/api/settings',{method:'POST',body:JSON.stringify(patch)});
+  alert('Ekspedisi & promo ongkir tersimpan.');
 }
 
 load();setInterval(load,15000);
