@@ -173,7 +173,13 @@ function ruleReply(raw, state, S) {
     return out(`${PROD}nya ${P}, Kak, semua model sama harganya.`);
   if (has(toks,'ready')||has(toks,'stok')||has(toks,'ada'))
     return out(`Ready, Kak.`);
-  if (has(toks,'model')||has(toks,'foto')||has(toks,'realpict'))
+  if (has(toks,'foto')||has(toks,'realpict')||has(toks,'gambar')) {
+    const p = (S.products || []).find((x) => x.foto) ||
+      (S.products || [])[0];
+    if (p && p.foto) return out(`Ini foto ${p.nama}nya, Kak.`, { image: p.foto });
+    return out(`Sebentar ya Kak, fotonya aku mintakan ke admin dulu.`, { escalate: true });
+  }
+  if (has(toks,'model'))
     return out(`Model ${PROD.toLowerCase()}nya ada beberapa pilihan, Kak, semuanya ${P}. Kakak lagi lihat model yang mana? Kirim screenshot-nya saja, atau admin kirimkan foto model yang ready.`, { escalate: true });
   if (has(toks,'halo')||has(toks,'hai')||has(toks,'pagi')||has(toks,'siang')||has(toks,'sore')||has(toks,'malam'))
     return out(S.greeting || `Halo Kak, selamat datang di ${S.shopName}. Mau tanya-tanya dulu atau langsung order ${PROD.toLowerCase()}nya?`);

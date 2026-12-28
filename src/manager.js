@@ -244,7 +244,12 @@ async function startNumber(phone) {
       s.history.push({ from: 'bot', text: reply.text });
       await sock.sendPresenceUpdate('composing', jid).catch(() => {});
       await sleep(1200 + Math.random() * 1800);
-      await sock.sendMessage(jid, { text: reply.text }).catch(() => {});
+      if (reply.image) {
+        const fp = path.join(DATA, 'photos', path.basename(reply.image));
+        if (fs.existsSync(fp))
+          await sock.sendMessage(jid, { image: fs.readFileSync(fp), caption: reply.text }).catch(() => {});
+        else await sock.sendMessage(jid, { text: reply.text }).catch(() => {});
+      } else await sock.sendMessage(jid, { text: reply.text }).catch(() => {});
       log('chats.jsonl', { phone, jid, in: text, out: reply.text });
       const admin = String(S.adminNumber || '').replace(/\D/g, '');
       if (reply.order) {

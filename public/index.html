@@ -454,7 +454,8 @@ function renderProducts(){
   document.getElementById('productList').innerHTML=list.length?'<table>'+list.map((p,i)=>
    `<tr><td><b>${esc(p.nama)}</b>${i===0?' <span class="tag baru">utama</span>':''}<br><span class="muted">${esc(p.keterangan||'')}</span></td>
     <td>Rp${Number(p.harga).toLocaleString('id-ID')}</td><td>${p.stok!==''&&p.stok!=null?'Stok '+esc(p.stok):''}</td>
-    <td><button class="btn danger" onclick="delProduct(${i})">Hapus</button></td></tr>`).join('')+'</table>'
+    <td><label class="btn ghost" style="cursor:pointer">${p.foto?'Ganti foto':'Tambah foto'}<input type="file" accept="image/*" style="display:none" onchange="uploadPhoto('${esc(p.nama)}',this)"></label>
+    <button class="btn danger" onclick="delProduct(${i})">Hapus</button></td></tr>`).join('')+'</table>'
    :'<p class="muted">Belum ada produk. Tambahkan di bawah, misalnya kalung pilotmu.</p>';
 }
 async function saveProducts(){
@@ -473,6 +474,14 @@ async function addProduct(){
     stok:document.getElementById('pStok').value}];
   ['pNama','pHarga','pKet','pStok'].forEach(id=>document.getElementById(id).value='');
   saveProducts();
+}
+async function uploadPhoto(nama,input){
+  const file=input.files[0]; if(!file)return;
+  if(file.size>5*1024*1024)return alert('Foto maksimal 5 MB.');
+  const dataUrl=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});
+  await api('/api/product-photo',{method:'POST',body:JSON.stringify({nama,dataUrl})});
+  alert('Foto '+nama+' tersimpan. Bot akan mengirimnya saat pelanggan minta foto.');
+  load();
 }
 async function delProduct(i){
   settings.products=(settings.products||[]).filter((_,x)=>x!==i);
