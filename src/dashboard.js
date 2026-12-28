@@ -35,6 +35,10 @@ function createServer() {
       if (p === '/api/status') return send(res, 200, {
         numbers: manager.listNumbers(), settings: settings.load(),
         llmReady: manager.llmReady() });
+      if (p === '/api/update' && req.method === 'POST') {
+        try { return send(res, 200, await updater.checkAndUpdate()); }
+        catch (e) { return send(res, 500, { ok: false, error: e.message }); }
+      }
       if (p === '/api/metrics') return send(res, 200, manager.metrics());
       if (p === '/api/chats') return send(res, 200, manager.readLog('chats.jsonl', 50));
       if (p === '/api/orders') return send(res, 200, manager.readLog('orders.jsonl', 50));
