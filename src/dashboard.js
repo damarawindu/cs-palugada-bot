@@ -72,6 +72,8 @@ function createServer() {
         const b = await bodyJson(req);
         return send(res, 200, manager.setTicketStatus(tm[1], String(b.status || 'baru')));
       }
+      if (p === '/api/crm') return send(res, 200, manager.crm());
+      if (p === '/api/analytics') return send(res, 200, manager.analytics());
       if (p === '/api/escalations') return send(res, 200, manager.readLog('escalations.jsonl', 50));
       if (p === '/api/test' && req.method === 'POST') {
         const b = await bodyJson(req);

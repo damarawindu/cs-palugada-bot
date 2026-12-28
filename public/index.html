@@ -90,7 +90,9 @@ code{background:#eef1f4;padding:2px 7px;border-radius:6px}
 <a data-page="inbox"><span class="dot"></span>Inbox</a>
 <a data-page="otak"><span class="dot"></span>AI Agent</a>
 <a data-page="tiket"><span class="dot"></span>Tiket Eskalasi</a>
+<a data-page="crm"><span class="dot"></span>Pelanggan (CRM)</a>
 <a data-page="closing"><span class="dot"></span>Closingan</a>
+<a data-page="analitik"><span class="dot"></span>Analitik</a>
 <a data-page="percakapan"><span class="dot"></span>Percakapan</a>
 <a data-page="nomor"><span class="dot"></span>Nomor WhatsApp</a>
 </nav>
@@ -135,6 +137,29 @@ code{background:#eef1f4;padding:2px 7px;border-radius:6px}
 <p><button class="btn" onclick="addKnowledge()">Tambah pengetahuan</button></p></div>
 </section>
 
+
+
+<div class="card"><h2>Perilaku</h2><div class="sub">Jam kerja AI dan rating kepuasan</div>
+<div class="row" style="justify-content:space-between"><div><b>Jam kerja AI</b><div class="muted">Di luar jam ini bot membalas pesan pembuka saja</div></div>
+<button class="btn ghost" id="hoursBtn" onclick="toggleHours()">Nonaktif</button></div>
+<div class="row"><div style="flex:1"><label>Mulai</label><input id="aiStart" type="time" value="06:00"></div>
+<div style="flex:1"><label>Selesai</label><input id="aiEnd" type="time" value="23:00"></div>
+<button class="btn" onclick="saveHours()">Simpan jam</button></div>
+<div class="row" style="justify-content:space-between;margin-top:14px"><div><b>Rating kepuasan (CSAT)</b><div class="muted">Bot menanyakan rating setelah order tercatat</div></div>
+<button class="btn ghost" id="csatBtn" onclick="toggleCsat()">Nonaktif</button></div></div>
+<section class="page" id="page-crm">
+<div class="top"><div><h1>Pelanggan</h1><p>Riwayat, label, dan nilai tiap pelanggan</p></div></div>
+<div class="card"><div id="crmList"></div></div>
+</section>
+
+<section class="page" id="page-analitik">
+<div class="top"><div><h1>Analitik</h1><p>Kinerja AI, topik terbanyak, jam tersibuk</p></div></div>
+<div class="kpis" id="anaKpis"></div>
+<div class="cols">
+<div class="card"><h2>Topik terbanyak</h2><div class="sub">Dari kata kunci pesan pelanggan</div><div id="anaTopics"></div></div>
+<div class="card"><h2>Chat per waktu</h2><div class="sub">Distribusi jam chat masuk</div><div id="anaBuckets"></div></div>
+</div>
+</section>
 <section class="page" id="page-closing">
 <div class="top"><div><h1>Closingan</h1><p>Semua pesanan tercatat di perangkat ini, aman walau nomor WhatsApp bermasalah</p></div>
 <a href="/api/closing.csv"><button class="btn ghost" type="button">Unduh CSV</button></a></div>
@@ -225,7 +250,7 @@ async function load(){
  const tbl=(rows,cols)=>rows.length?`<table>${rows.slice(0,15).map(r=>'<tr>'+cols.map(c=>`<td>${esc(c(r))}</td>`).join('')+'</tr>').join('')}</table>`:'<p class="muted">Belum ada data.</p>';
  document.getElementById('chats').innerHTML=tbl(chats,[r=>r.at.slice(5,16).replace('T',' '),r=>r.in,r=>r.out]);
  document.getElementById('escalations').innerHTML=tbl(escList,[r=>r.at.slice(5,16).replace('T',' '),r=>r.in]);
- renderClosing();renderInbox();renderTickets();
+ renderClosing();renderInbox();renderTickets();renderCrm();renderAnalytics();renderPerilaku();
  if(!document.getElementById('kKata').matches(':focus')&&!document.getElementById('kJawab').matches(':focus'))renderKnowledge();
 }
 async function addNumber(){
@@ -323,6 +348,41 @@ async function renderTickets(){
 async function moveTicket(id,status){
   await api('/api/tickets/'+id+'/status',{method:'POST',body:JSON.stringify({status})});
   renderTickets();
+}
+
+
+async function renderCrm(){
+  const list=await api('/api/crm');
+  const tag={'repeat buyer':'baru','pernah order':'terkirim','komplain':'batal','baru':'diproses'};
+  document.getElementById('crmList').innerHTML=list.length?'<table>'+list.map(p=>
+   `<tr><td><b>${esc(p.pelanggan)}</b><br><span class="muted">Terakhir chat ${esc(p.last.slice(5,16).replace('T',' '))}</span></td><td>${p.chats} chat</td><td>${p.orders} order</td><td><span class="tag ${tag[p.label]||'baru'}">${p.label}</span></td></tr>`).join('')+'</table>'
+   :'<p class="muted">Belum ada pelanggan.</p>';
+}
+async function renderAnalytics(){
+  const a=await api('/api/analytics');
+  document.getElementById('anaKpis').innerHTML=
+   `<div class="kpi"><span>Diselesaikan AI</span><b>${a.aiResolvedPct}%</b><em>Tanpa eskalasi</em></div>
+    <div class="kpi"><span>Total chat</span><b>${a.totalChats}</b></div>
+    <div class="kpi"><span>Eskalasi</span><b>${a.escalations}</b></div>`;
+  document.getElementById('anaTopics').innerHTML='<table>'+a.topics.map(t=>
+   `<tr><td>${esc(t.name)}</td><td><b>${t.count} chat</b></td></tr>`).join('')+'</table>';
+  document.getElementById('anaBuckets').innerHTML='<table>'+Object.entries(a.buckets).map(([k,v])=>
+   `<tr><td>${esc(k)}</td><td><b>${v} chat</b></td></tr>`).join('')+'</table>';
+}
+function renderPerilaku(){
+  document.getElementById('hoursBtn').textContent=settings.aiHoursOn?'Aktif':'Nonaktif';
+  document.getElementById('csatBtn').textContent=settings.csatOn?'Aktif':'Nonaktif';
+  if(document.activeElement.id!=='aiStart')document.getElementById('aiStart').value=settings.aiStart||'06:00';
+  if(document.activeElement.id!=='aiEnd')document.getElementById('aiEnd').value=settings.aiEnd||'23:00';
+}
+async function toggleHours(){settings.aiHoursOn=!settings.aiHoursOn;
+  await api('/api/settings',{method:'POST',body:JSON.stringify({aiHoursOn:settings.aiHoursOn})});renderPerilaku();}
+async function toggleCsat(){settings.csatOn=!settings.csatOn;
+  await api('/api/settings',{method:'POST',body:JSON.stringify({csatOn:settings.csatOn})});renderPerilaku();}
+async function saveHours(){
+  settings.aiStart=document.getElementById('aiStart').value;settings.aiEnd=document.getElementById('aiEnd').value;
+  await api('/api/settings',{method:'POST',body:JSON.stringify({aiStart:settings.aiStart,aiEnd:settings.aiEnd})});
+  alert('Jam kerja AI tersimpan.');
 }
 
 load();setInterval(load,15000);

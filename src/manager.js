@@ -104,6 +104,41 @@ async function adminReply(phone, jid, text) {
   log('chats.jsonl', { phone, jid, in: '', out: text, admin: true });
   return { ok: true };
 }
+function crm() {
+  const chats = readLog('chats.jsonl', 100000);
+  const closing = loadClosing(); const tickets = loadTickets();
+  const map = new Map();
+  for (const c of chats) {
+    const id = c.jid.split('@')[0];
+    if (!map.has(id)) map.set(id, { pelanggan: id, chats: 0, orders: 0, tickets: 0, last: c.at });
+    const p = map.get(id); p.chats++; if (c.at > p.last) p.last = c.at;
+  }
+  for (const o of closing) { const p = map.get(o.pelanggan); if (p) p.orders++; }
+  for (const t of tickets) { const p = map.get(t.pelanggan); if (p) p.tickets++; }
+  return [...map.values()].map((p) => ({ ...p,
+    label: p.tickets > 0 ? 'komplain' : p.orders >= 2 ? 'repeat buyer' : p.orders === 1 ? 'pernah order' : 'baru' }))
+    .sort((a, b) => String(b.last).localeCompare(String(a.last)));
+}
+function analytics() {
+  const chats = readLog('chats.jsonl', 100000);
+  const esc = readLog('escalations.jsonl', 100000);
+  const topics = [['Harga & promo', ['harga','hrg','promo','diskon','murah']],
+    ['Ongkir & pengiriman', ['ongkir','ongkr','kirim','ekspedisi','sampai']],
+    ['Bahan & kualitas', ['bahan','ori','asli','karat','kualitas']],
+    ['Garansi & retur', ['garansi','retur','rusak','refund','komplain']],
+    ['Order & pembayaran', ['order','cod','transfer','bayar','pesan']]];
+  const topicCounts = topics.map(([name, keys]) => ({ name,
+    count: chats.filter((c) => keys.some((k) => String(c.in).toLowerCase().includes(k))).length }))
+    .sort((a, b) => b.count - a.count);
+  const buckets = { 'Pagi 06-12': 0, 'Siang 12-18': 0, 'Malam 18-24': 0, 'Dini hari 00-06': 0 };
+  for (const c of chats) {
+    const h = new Date(c.at).getHours();
+    buckets[h >= 6 && h < 12 ? 'Pagi 06-12' : h >= 12 && h < 18 ? 'Siang 12-18' : h >= 18 ? 'Malam 18-24' : 'Dini hari 00-06']++;
+  }
+  return { totalChats: chats.length, escalations: esc.length,
+    aiResolvedPct: chats.length ? Math.round((1 - esc.length / chats.length) * 100) : 100,
+    topics: topicCounts, buckets };
+}
 function log(file, obj) {
   fs.mkdirSync(DATA, { recursive: true });
   fs.appendFileSync(path.join(DATA, file),
@@ -175,6 +210,16 @@ async function startNumber(phone) {
       const s = inst.sessions.get(jid);
       s.history.push({ from: 'user', text });
       if (s.history.length > 30) s.history = s.history.slice(-30);
+      if (S.aiHoursOn) {
+        const now = new Date(); const cur = now.getHours() * 60 + now.getMinutes();
+        const [sh, sm] = String(S.aiStart || '06:00').split(':').map(Number);
+        const [eh, em] = String(S.aiEnd || '23:00').split(':').map(Number);
+        if (cur < sh * 60 + sm || cur >= eh * 60 + em) {
+          await sock.sendMessage(jid, { text: `Halo Kak, terima kasih sudah chat ${S.shopName}. Saat ini di luar jam layanan (${S.aiStart}-${S.aiEnd}), pesan Kakak kami balas saat jam layanan ya.` }).catch(() => {});
+          log('chats.jsonl', { phone, jid, in: text, out: '(di luar jam layanan)' });
+          continue;
+        }
+      }
       if (loadPaused().includes(jid)) {
         log('chats.jsonl', { phone, jid, in: text, out: '' });
         continue;
@@ -195,6 +240,8 @@ async function startNumber(phone) {
       if (reply.order) {
         log('orders.jsonl', { phone, jid, order: reply.order });
         addClosing(phone, jid, reply.order);
+        if (S.csatOn) await sock.sendMessage(jid,
+          { text: 'Terima kasih sudah order, Kak. Boleh minta rating pelayanannya 1-5? Balas angkanya saja ya.' }).catch(() => {});
         if (admin) await sock.sendMessage(`${admin}@s.whatsapp.net`,
           { text: `ORDER BARU ${S.shopName}\n${reply.order}\nDari: ${jid.split('@')[0]}` }).catch(() => {});
       }
@@ -270,4 +317,4 @@ async function testReply(text, mode) {
   }
   return { ...ruleReply(text, { step: 'chat' }, S), mode: 'rule' };
 }
-module.exports = { startNumber, stopNumber, listNumbers, addNumber, removeNumber, metrics, readLog, loadNumbers, llmReady, testReply, loadClosing, setClosingStatus, loadTickets, setTicketStatus, inbox, adminReply, setPaused };
+module.exports = { startNumber, stopNumber, listNumbers, addNumber, removeNumber, metrics, readLog, loadNumbers, llmReady, testReply, loadClosing, setClosingStatus, loadTickets, setTicketStatus, inbox, adminReply, setPaused, crm, analytics };
