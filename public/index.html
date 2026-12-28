@@ -87,6 +87,7 @@ code{background:#eef1f4;padding:2px 7px;border-radius:6px}
 <div class="logo"><i>P</i><div><b>CS Palugada</b><span>Customer Service AI</span></div></div>
 <nav id="nav">
 <a data-page="dashboard" class="on"><span class="dot"></span>Dashboard</a>
+<a data-page="produk"><span class="dot"></span>Produk</a>
 <a data-page="inbox"><span class="dot"></span>Inbox</a>
 <a data-page="otak"><span class="dot"></span>AI Agent</a>
 <a data-page="tiket"><span class="dot"></span>Tiket Eskalasi</a>
@@ -111,6 +112,18 @@ code{background:#eef1f4;padding:2px 7px;border-radius:6px}
 </section>
 
 
+
+<section class="page" id="page-produk">
+<div class="top"><div><h1>Produk</h1><p>Isi sendiri produk tokomu. Bot langsung memakai daftar ini untuk menjawab harga, katalog, dan order.</p></div></div>
+<div class="card"><h2>Daftar produk</h2><div class="sub">Produk pertama jadi produk utama untuk ongkir &amp; promo</div>
+<div id="productList"></div></div>
+<div class="card"><h2>Tambah produk</h2><div class="sub">Nama, harga, keterangan singkat, stok (boleh kosong)</div>
+<div class="row"><div style="flex:2"><label>Nama produk</label><input id="pNama" placeholder="cth: Kalung Titanium Model A"></div>
+<div style="flex:1"><label>Harga (Rp)</label><input id="pHarga" type="number" min="0" placeholder="99000"></div>
+<div style="flex:1"><label>Stok</label><input id="pStok" type="number" min="0" placeholder="kosong = tidak ditampilkan"></div></div>
+<label>Keterangan</label><input id="pKet" placeholder="cth: ori, anti karat, panjang 45 cm">
+<p><button class="btn" onclick="addProduct()">Tambah produk</button></p></div>
+</section>
 <section class="page" id="page-inbox">
 <div class="top"><div><h1>Inbox</h1><p>Semua percakapan dalam satu tempat. Balas sebagai admin, AI berhenti untuk chat itu sampai kamu aktifkan lagi.</p></div></div>
 <div class="inbox"><div class="threads" id="threads"></div>
@@ -263,7 +276,7 @@ async function load(){
  const tbl=(rows,cols)=>rows.length?`<table>${rows.slice(0,15).map(r=>'<tr>'+cols.map(c=>`<td>${esc(c(r))}</td>`).join('')+'</tr>').join('')}</table>`:'<p class="muted">Belum ada data.</p>';
  document.getElementById('chats').innerHTML=tbl(chats,[r=>r.at.slice(5,16).replace('T',' '),r=>r.in,r=>r.out]);
  document.getElementById('escalations').innerHTML=tbl(escList,[r=>r.at.slice(5,16).replace('T',' '),r=>r.in]);
- renderClosing();renderInbox();renderTickets();renderCrm();renderAnalytics();renderPerilaku();renderOngkir();
+ renderClosing();renderInbox();renderTickets();renderCrm();renderAnalytics();renderPerilaku();renderOngkir();renderProducts();
  if(!document.getElementById('kKata').matches(':focus')&&!document.getElementById('kJawab').matches(':focus'))renderKnowledge();
 }
 async function addNumber(){
@@ -419,6 +432,37 @@ async function saveOngkir(){
   Object.assign(settings,patch);
   await api('/api/settings',{method:'POST',body:JSON.stringify(patch)});
   alert('Ekspedisi & promo ongkir tersimpan.');
+}
+
+
+function renderProducts(){
+  const list=settings.products||[];
+  document.getElementById('productList').innerHTML=list.length?'<table>'+list.map((p,i)=>
+   `<tr><td><b>${esc(p.nama)}</b>${i===0?' <span class="tag baru">utama</span>':''}<br><span class="muted">${esc(p.keterangan||'')}</span></td>
+    <td>Rp${Number(p.harga).toLocaleString('id-ID')}</td><td>${p.stok!==''&&p.stok!=null?'Stok '+esc(p.stok):''}</td>
+    <td><button class="btn danger" onclick="delProduct(${i})">Hapus</button></td></tr>`).join('')+'</table>'
+   :'<p class="muted">Belum ada produk. Tambahkan di bawah, misalnya kalung pilotmu.</p>';
+}
+async function saveProducts(){
+  const first=(settings.products||[])[0];
+  const patch={products:settings.products};
+  if(first){patch.productName=first.nama;patch.price=Number(first.harga);}
+  await api('/api/settings',{method:'POST',body:JSON.stringify(patch)});
+  renderProducts();
+}
+async function addProduct(){
+  const nama=document.getElementById('pNama').value.trim();
+  const harga=Number(document.getElementById('pHarga').value);
+  if(!nama||!harga)return alert('Isi nama produk dan harganya dulu.');
+  settings.products=[...(settings.products||[]),{nama,harga,
+    keterangan:document.getElementById('pKet').value.trim(),
+    stok:document.getElementById('pStok').value}];
+  ['pNama','pHarga','pKet','pStok'].forEach(id=>document.getElementById(id).value='');
+  saveProducts();
+}
+async function delProduct(i){
+  settings.products=(settings.products||[]).filter((_,x)=>x!==i);
+  saveProducts();
 }
 
 load();setInterval(load,15000);

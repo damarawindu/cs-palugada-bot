@@ -1,7 +1,7 @@
 {
-  "version": "1.7.1",
+  "version": "1.8.0",
   "files": {
-    "src/ongkir.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/ongkir.js",
+    "src/brain.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/brain.js",
     "src/settings.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/settings.js",
     "public/index.html": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/public/index.html"
   }

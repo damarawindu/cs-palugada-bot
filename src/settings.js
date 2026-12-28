@@ -19,6 +19,7 @@ const DEFAULTS = {
   greeting: '',
   extraRules: '',
   knowledge: [],
+  products: [], // [{nama, harga, keterangan, stok}] diisi dari menu Produk
   weightGram: 300, originProvince: 'Lampung', originCity: 'Metro', originDistrict: 'Metro Pusat',
   courierEast: 'sap', courierWest: 'jnt', promoOngkirRp: 0, promoOngkirPersen: 0, promoMinBelanja: 0,
   followupOn: false, followupHours: 3,

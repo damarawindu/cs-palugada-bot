@@ -57,7 +57,7 @@ Order baru diproses setelah pelanggan mengonfirmasi ringkasan.
 Kalau jawabanmu butuh admin manusia, akhiri pesan dengan baris
 [ESKALASI] (baris ini akan dihapus sistem sebelum terkirim).
 Kalau ringkasan order sudah dikonfirmasi pelanggan, akhiri dengan
-baris [ORDER] diikuti ringkasan satu baris (dihapus sistem juga).${S.extraRules ? '\n\nATURAN TAMBAHAN TOKO:\n' + S.extraRules : ''}${(S.knowledge||[]).length ? '\n\nPENGETAHUAN TOKO (jawab sesuai ini):\n' + S.knowledge.map(k=>'- '+k.kata+': '+k.jawab).join('\n') : ''}`; }
+baris [ORDER] diikuti ringkasan satu baris (dihapus sistem juga).${S.extraRules ? '\n\nATURAN TAMBAHAN TOKO:\n' + S.extraRules : ''}${(S.products||[]).length ? '\n\nDAFTAR PRODUK:\n' + S.products.map(p=>'- '+p.nama+' Rp'+Number(p.harga).toLocaleString('id-ID')+(p.keterangan?' — '+p.keterangan:'')+(p.stok!==''&&p.stok!=null?' (stok '+p.stok+')':'')).join('\n') : ''}${(S.knowledge||[]).length ? '\n\nPENGETAHUAN TOKO (jawab sesuai ini):\n' + S.knowledge.map(k=>'- '+k.kata+': '+k.jawab).join('\n') : ''}`; }
 
 function rp(n){return 'Rp'+Number(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
 const DICT = {brp:'berapa',hrg:'harga',ongkr:'ongkir',bsa:'bisa',bs:'bisa',gk:'tidak',ga:'tidak',gak:'tidak',nggak:'tidak',kk:'kak',ka:'kak',gan:'kak',sis:'kak',redi:'ready',kalong:'kalung',klng:'kalung',tf:'transfer',almt:'alamat',ordr:'order',psn:'pesan',bli:'beli',mhal:'mahal',rifund:'refund',krm:'kirim',sampe:'sampai',mw:'mau',pengen:'mau',bwt:'buat',yg:'yang',ori:'original',brg:'barang',ad:'ada',min:'kak',klo:'kalau',sopi:'shopee',tokped:'tokopedia'};
@@ -92,6 +92,15 @@ function ruleReply(raw, state, S) {
   S = S || require('./settings').DEFAULTS; const P = rp(S.price), PROD = S.productName, ORIGIN = S.origin, EXP = S.expeditions;
   const toks = norm(raw), t = toks.join(' ');
   const out = (text, extra) => Object.assign({ text }, extra || {});
+  if (state.step === 'chat' && (S.products || []).length) {
+    if (has(toks,'katalog') || t.includes('produk apa') || t.includes('jual apa') || t.includes('ada apa aja'))
+      return out('Produk kami:\n' + S.products.map((p) => '- ' + p.nama + ' Rp' + Number(p.harga).toLocaleString('id-ID')).join('\n') + '\nMau yang mana, Kak?');
+    for (const p of S.products) {
+      const nama = String(p.nama || '').toLowerCase();
+      if (nama && t.includes(nama) && (has(toks,'harga') || has(toks,'berapa') || has(toks,'stok') || has(toks,'ready')))
+        return out(p.nama + ' Rp' + Number(p.harga).toLocaleString('id-ID') + (p.keterangan ? ', ' + p.keterangan : '') + ', Kak.');
+    }
+  }
   if (state.step === 'chat') {
   for (const k of (S.knowledge || [])) {
     const keys = String(k.kata || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
