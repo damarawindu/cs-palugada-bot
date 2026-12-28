@@ -160,6 +160,12 @@ code{background:#eef1f4;padding:2px 7px;border-radius:6px}
 <button class="btn" onclick="saveHours()">Simpan jam</button></div>
 <div class="row" style="justify-content:space-between;margin-top:14px"><div><b>Follow-up order belum selesai</b><div class="muted">Ingatkan sekali pelanggan yang berhenti di tengah order (hanya yang sudah chat duluan)</div></div>
 <button class="btn ghost" id="followupBtn" onclick="toggleFollowup()">Nonaktif</button></div>
+<label>Kalimat follow-up order belum selesai</label>
+<textarea id="fuOrder" rows="2"></textarea>
+<label>Kalimat follow-up tanya-tanya lalu hilang (24 jam)</label>
+<textarea id="fuChat" rows="2"></textarea>
+<p class="muted">Pakai {produk}, {harga}, {toko} — otomatis diganti sesuai produk nomor itu.</p>
+<p><button class="btn" onclick="saveFollowupText()">Simpan kalimat follow-up</button></p>
 <div class="row" style="justify-content:space-between;margin-top:14px"><div><b>Rating kepuasan (CSAT)</b><div class="muted">Bot menanyakan rating setelah order tercatat</div></div>
 <button class="btn ghost" id="csatBtn" onclick="toggleCsat()">Nonaktif</button></div></div>
 
@@ -413,6 +419,8 @@ function renderPerilaku(){
   document.getElementById('hoursBtn').textContent=settings.aiHoursOn?'Aktif':'Nonaktif';
   document.getElementById('csatBtn').textContent=settings.csatOn?'Aktif':'Nonaktif';
   document.getElementById('followupBtn').textContent=settings.followupOn?'Aktif':'Nonaktif';
+  if(document.activeElement.id!=='fuOrder')document.getElementById('fuOrder').value=settings.followupOrderText||'';
+  if(document.activeElement.id!=='fuChat')document.getElementById('fuChat').value=settings.followupChatText||'';
   if(document.activeElement.id!=='aiStart')document.getElementById('aiStart').value=settings.aiStart||'06:00';
   if(document.activeElement.id!=='aiEnd')document.getElementById('aiEnd').value=settings.aiEnd||'23:00';
 }
@@ -420,6 +428,13 @@ async function toggleHours(){settings.aiHoursOn=!settings.aiHoursOn;
   await api('/api/settings',{method:'POST',body:JSON.stringify({aiHoursOn:settings.aiHoursOn})});renderPerilaku();}
 async function toggleCsat(){settings.csatOn=!settings.csatOn;
   await api('/api/settings',{method:'POST',body:JSON.stringify({csatOn:settings.csatOn})});renderPerilaku();}
+async function saveFollowupText(){
+  const patch={followupOrderText:document.getElementById('fuOrder').value,
+    followupChatText:document.getElementById('fuChat').value};
+  Object.assign(settings,patch);
+  await api('/api/settings',{method:'POST',body:JSON.stringify(patch)});
+  alert('Kalimat follow-up tersimpan.');
+}
 async function toggleFollowup(){settings.followupOn=!settings.followupOn;
   await api('/api/settings',{method:'POST',body:JSON.stringify({followupOn:settings.followupOn})});renderPerilaku();}
 async function saveHours(){

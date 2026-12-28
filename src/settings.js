@@ -23,6 +23,8 @@ const DEFAULTS = {
   weightGram: 300, originProvince: 'Lampung', originCity: 'Metro', originDistrict: 'Metro Pusat',
   courierEast: 'sap', courierWest: 'jnt', promoOngkirRp: 0, promoOngkirPersen: 0, promoMinBelanja: 0,
   followupOn: false, followupHours: 3,
+  followupOrderText: 'Halo Kak, ordernya kemarin belum selesai. {produk} masih ready {harga}, mau dilanjutkan? Tinggal balas saja ya.',
+  followupChatText: 'Halo Kak, kemarin sempat tanya {produk}. Stoknya masih ready {harga}, bisa COD juga. Kalau mau order atau tanya-tanya lagi, balas saja ya.',
   aiHoursOn: false, aiStart: '06:00', aiEnd: '23:00', csatOn: false, // [{kata:'bahan,material', jawab:'...'}] untuk Mode Aturan + AI
 };
 

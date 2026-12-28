@@ -210,6 +210,7 @@ async function startNumber(phone) {
       if (!inst.sessions.has(jid)) inst.sessions.set(jid, { state: { step: 'chat' }, history: [] });
       const s = inst.sessions.get(jid);
       s.lastAt = Date.now(); s.jid = jid; s.followedUp = false;
+      if (/harga|hrg|berapa|brp|ongkir|ongkr|cod|ready|redi/i.test(text)) s.askedPrice = true;
       s.history.push({ from: 'user', text });
       if (s.history.length > 30) s.history = s.history.slice(-30);
       if (S.aiHoursOn) {
@@ -353,6 +354,12 @@ async function testReply(text, mode) {
   }
   return { ...ruleReply(text, { step: 'chat' }, S), mode: 'rule' };
 }
+function isiTemplate(tpl, ES) {
+  return String(tpl || '')
+    .replaceAll('{produk}', ES.productName || '')
+    .replaceAll('{harga}', 'Rp' + Number(ES.price || 0).toLocaleString('id-ID'))
+    .replaceAll('{toko}', ES.shopName || '');
+}
 function startFollowupLoop() {
   setInterval(async () => {
     const S = settings.load();
@@ -361,13 +368,23 @@ function startFollowupLoop() {
     for (const [phone, inst] of instances) {
       if (!inst.sock || inst.status !== 'online') continue;
       for (const s of inst.sessions.values()) {
-        if (s.followedUp || !s.lastAt || Date.now() - s.lastAt < batas) continue;
-        if (s.state.step === 'chat' || s.state.step === 'done') continue;
+        if (s.followedUp || !s.lastAt) continue;
+        if (s.state.step === 'done') continue;
         if (loadPaused().includes(s.jid)) continue;
+        const diam = Date.now() - s.lastAt;
+        const ES = effectiveSettings(phone);
+        let pesan = null, label = '';
+        if (s.state.step !== 'chat' && diam >= batas) {
+          pesan = isiTemplate(S.followupOrderText, ES);
+          label = '(follow-up order belum selesai)';
+        } else if (s.state.step === 'chat' && s.askedPrice && diam >= 24 * 3600 * 1000) {
+          pesan = isiTemplate(S.followupChatText, ES);
+          label = '(follow-up tanya harga)';
+        }
+        if (!pesan) continue;
         s.followedUp = true;
-        await inst.sock.sendMessage(s.jid, { text:
-          `Halo Kak, kemarin ordernya belum selesai. ${S.productName} masih ready Rp${Number(S.price).toLocaleString('id-ID')}, mau dilanjutkan? Tinggal balas saja ya.` }).catch(() => {});
-        log('chats.jsonl', { phone, jid: s.jid, in: '', out: '(follow-up order belum selesai)', admin: true });
+        await inst.sock.sendMessage(s.jid, { text: pesan }).catch(() => {});
+        log('chats.jsonl', { phone, jid: s.jid, in: '', out: label, admin: true });
       }
     }
   }, 10 * 60 * 1000);
