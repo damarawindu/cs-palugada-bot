@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard CS Palugada</title>
+<style>
+:root{--bg:#0b141a;--card:#111b21;--card2:#1f2c34;--text:#e9edef;--muted:#8696a0;--green:#00a884;--red:#f15c6d;--amber:#ffb020}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{padding:16px 20px;background:var(--card);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+h1{font-size:19px;margin:0}h2{font-size:15px;margin:0 0 12px}
+main{padding:16px;display:grid;gap:16px;max-width:1200px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--card2);border-radius:14px;padding:16px}
+.stat b{font-size:28px;display:block}.stat span{color:var(--muted);font-size:13px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--card2);background:var(--bg);color:var(--text);font-size:14px}
+button{padding:9px 14px;border:none;border-radius:999px;background:var(--green);color:#06251d;font-weight:700;cursor:pointer;margin-top:12px}
+button.ghost{background:var(--card2);color:var(--text)}button.danger{background:var(--red);color:#2b060b}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.num{border:1px solid var(--card2);border-radius:12px;padding:12px;margin-bottom:10px}
+.badge{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--card2)}
+.online{color:var(--green)}.waiting_scan,.connecting,.reconnecting{color:var(--amber)}.stopped,.logged_out{color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 6px;border-bottom:1px solid var(--card2);text-align:left;vertical-align:top}
+.muted{color:var(--muted);font-size:13px}.bars{display:flex;gap:8px;align-items:flex-end;height:120px;margin-top:8px}
+.bar{flex:1;background:var(--green);border-radius:6px 6px 0 0;min-height:3px;position:relative}
+.bar i{position:absolute;top:-18px;left:0;right:0;text-align:center;font-style:normal;font-size:12px}
+.days{display:flex;gap:8px}.days span{flex:1;text-align:center;font-size:11px;color:var(--muted)}
+img.qr{width:220px;height:220px;background:#fff;padding:8px;border-radius:12px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.mode{border:2px solid var(--card2);border-radius:14px;padding:14px;cursor:pointer;background:var(--bg)}
+.mode.active{border-color:var(--green);background:rgba(0,168,132,.12)}
+.mode b{font-size:16px;display:block;margin-bottom:4px}
+.mode span{color:var(--muted);font-size:13px;line-height:1.45;display:block}
+.mode .cost{color:var(--green);font-weight:700;margin-top:8px}
+.testout{background:var(--bg);border:1px solid var(--card2);border-radius:12px;padding:12px;margin-top:10px;white-space:pre-wrap;font-size:14px}
+code{background:var(--card2);padding:2px 7px;border-radius:6px}
+</style></head><body>
+<header><h1>Dashboard CS Palugada</h1><span class="muted"><span id="modeInfo">memuat…</span> · <button class="ghost" style="margin:0" onclick="cekUpdate()">Cek pembaruan</button></span></header>
+<main>
+<section class="grid" id="stats"></section>
+<section class="card"><h2>Chat masuk 7 hari terakhir</h2><div class="bars" id="bars"></div><div class="days" id="days"></div></section>
+<div class="cols">
+<section class="card"><h2>Nomor WhatsApp (cadangan khusus CS)</h2>
+<div id="numbers"></div>
+<label>Tambah nomor (format 628xxxxxxxxxx)</label>
+<input id="newPhone" placeholder="6281234567890">
+<label>Label</label><input id="newLabel" placeholder="CS Palugada 1">
+<button onclick="addNumber()">Tambah &amp; nyalakan</button>
+<p class="muted">Setelah ditambah, scan QR atau masukkan kode pairing dari WhatsApp nomor itu: Perangkat Tertaut. Jangan pakai nomor utama toko.</p>
+</section>
+<section class="card"><h2>Pengaturan AI</h2><div id="settingsForm"></div>
+<button onclick="saveSettings()">Simpan pengaturan</button>
+<p class="muted" id="saveMsg"></p></section>
+</div>
+<div class="cols">
+<section class="card"><h2>Percakapan terakhir</h2><div id="chats"></div></section>
+<section class="card"><h2>Order masuk</h2><div id="orders"></div>
+<h2 style="margin-top:18px">Eskalasi ke admin</h2><div id="escalations"></div></section>
+</div>
+</main>
+<script>
+const token=new URLSearchParams(location.search).get('token')||'';
+const H={'Content-Type':'application/json','x-dashboard-token':token};
+const api=(p,o)=>fetch(p,{headers:H,...o}).then(r=>r.json());
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const FIELDS=[['shopName','Nama toko'],['productName','Produk pilot'],['price','Harga (Rp)'],['authenticity','Keterangan keaslian'],['origin','Kirim dari'],['expeditions','Ekspedisi'],['payment','Pembayaran'],['adminNumber','Nomor admin notifikasi (628...)'],['greeting','Sapaan pembuka (kosong = otomatis)'],['extraRules','Aturan tambahan untuk AI']];
+let settings={};
+async function cekUpdate(){
+  const r = await api('/api/update', { method: 'POST' });
+  alert(r.updated ? 'Pembaruan ' + r.version + ' terpasang. Bot restart sendiri, tunggu 10 detik lalu refresh halaman ini.'
+    : r.ok ? 'Sudah versi terbaru (' + r.version + ').' : 'Gagal: ' + (r.error || 'tidak diketahui'));
+}
+async function load(){
+ const [status,m,chats,orders,escList]=await Promise.all([api('/api/status'),api('/api/metrics'),api('/api/chats'),api('/api/orders'),api('/api/escalations')]);
+ settings=status.settings;
+ document.getElementById('modeInfo').textContent='Mode otak: '+(settings.brainMode==='llm'?(status.llmReady?'Model AI ('+settings.llmProvider+')':'Model AI dipilih, API key belum ada'):'Aturan (gratis)');
+ const stats=[['Chat hari ini',m.chatsToday],['Total chat',m.totalChats],['Order hari ini',m.ordersToday],['Total order',m.totalOrders],['Pelanggan unik',m.customers],['Konversi %',m.conversion],['Eskalasi',m.escalations]];
+ document.getElementById('stats').innerHTML=stats.map(s=>`<div class="card stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('');
+ const max=Math.max(1,...m.days.map(d=>d.chats));
+ document.getElementById('bars').innerHTML=m.days.map(d=>`<div class="bar" style="height:${Math.max(3,d.chats/max*100)}%"><i>${d.chats}</i></div>`).join('');
+ document.getElementById('days').innerHTML=m.days.map(d=>`<span>${d.date.slice(5)}</span>`).join('');
+ document.getElementById('numbers').innerHTML=status.numbers.length?status.numbers.map(n=>`
+  <div class="num"><div class="row"><b>${esc(n.label||n.phone)}</b><span class="badge ${n.status}">${n.status}</span></div>
+  <div class="muted">${esc(n.phone)}</div>
+  ${n.qrDataUrl?`<p><img class="qr" src="${n.qrDataUrl}"></p>`:''}
+  ${n.pairingCode?`<p>Kode pairing: <code>${esc(n.pairingCode)}</code></p>`:''}
+  <div class="row">
+   <button class="ghost" onclick="numAction('${n.phone}','start')">Nyalakan</button>
+   <button class="ghost" onclick="numAction('${n.phone}','stop')">Matikan</button>
+   <button class="danger" onclick="if(confirm('Hapus nomor ini dari dashboard?'))numAction('${n.phone}','remove')">Hapus</button>
+  </div></div>`).join(''):'<p class="muted">Belum ada nomor. Tambahkan nomor cadangan di bawah.</p>';
+ document.getElementById('settingsForm').innerHTML=
+  `<div class="modes">
+     <div class="mode ${settings.brainMode==='rule'?'active':''}" onclick="setMode('rule')">
+       <b>Mode Aturan</b><span>Jawaban dari aturan toko yang sudah disiapkan. Paham singkatan &amp; typo umum, alur order lengkap. Di luar aturan, eskalasi ke admin.</span>
+       <span class="cost">Gratis, Rp0/pesan</span></div>
+     <div class="mode ${settings.brainMode==='llm'?'active':''}" onclick="setMode('llm')">
+       <b>Mode AI</b><span>Model AI yang menjawab, jauh lebih luwes memahami bahasa pelanggan dan konteks percakapan.</span>
+       <span class="cost">±Rp0,8–2,5/pesan (tergantung provider)</span></div>
+   </div>
+   <div id="aiOptions" style="display:${settings.brainMode==='llm'?'block':'none'}">
+   <label>Provider model AI</label><select id="f_llmProvider">
+    ${[['qwen','Qwen (termurah, ±Rp0,8/pesan)'],['gemini','Gemini (±Rp2,5/pesan, ada free tier)'],['openrouter','OpenRouter'],['groq','Groq'],['deepseek','DeepSeek'],['openai','OpenAI']]
+      .map(([v,l])=>`<option value="${v}" ${settings.llmProvider===v?'selected':''}>${l}</option>`).join('')}</select>
+   <label>Nama model (kosong = bawaan hemat)</label><input id="f_llmModel" value="${esc(settings.llmModel||'')}">
+   <p class="muted">${status.llmReady?'API key terdeteksi.':'API key belum diisi di .env — selama belum ada, Mode AI otomatis jatuh ke Mode Aturan.'}</p>
+   </div>`+
+  FIELDS.map(([k,label])=>`<label>${label}</label>${k==='extraRules'||k==='greeting'
+    ?`<textarea id="f_${k}" rows="3">${esc(settings[k])}</textarea>`
+    :`<input id="f_${k}" value="${esc(settings[k])}">`}`).join('')+
+  `<label>Tes balasan mode saat ini</label>
+   <div class="row"><input id="testText" placeholder="cth: hrg brp kk, bsa cod gk" style="flex:1">
+   <button class="ghost" onclick="testReply()" style="margin-top:0">Tes</button></div>
+   <div id="testOut"></div>`;
+ const tbl=(rows,cols)=>rows.length?`<table>${rows.slice(0,15).map(r=>'<tr>'+cols.map(c=>`<td>${esc(c(r))}</td>`).join('')+'</tr>').join('')}</table>`:'<p class="muted">Belum ada data.</p>';
+ document.getElementById('chats').innerHTML=tbl(chats,[r=>r.at.slice(5,16).replace('T',' '),r=>r.in,r=>r.out]);
+ document.getElementById('orders').innerHTML=tbl(orders,[r=>r.at.slice(5,16).replace('T',' '),r=>r.order]);
+ document.getElementById('escalations').innerHTML=tbl(escList,[r=>r.at.slice(5,16).replace('T',' '),r=>r.in]);
+}
+async function addNumber(){
+ const phone=document.getElementById('newPhone').value,label=document.getElementById('newLabel').value;
+ const r=await api('/api/numbers',{method:'POST',body:JSON.stringify({phone,label})});
+ if(r.error)alert(r.error); load();
+}
+async function numAction(phone,action){await api(`/api/numbers/${phone}/${action}`,{method:'POST'});load();}
+async function saveSettings(){
+ const patch={brainMode:settings.brainMode,llmProvider:document.getElementById('f_llmProvider')?.value||settings.llmProvider,llmModel:document.getElementById('f_llmModel')?.value??settings.llmModel};
+ FIELDS.forEach(([k])=>patch[k]=document.getElementById('f_'+k).value);
+ await api('/api/settings',{method:'POST',body:JSON.stringify(patch)});
+ document.getElementById('saveMsg').textContent='Tersimpan. Berlaku untuk chat berikutnya.';
+ load();
+}
+async function setMode(mode){
+  settings.brainMode=mode;
+  await api('/api/settings',{method:'POST',body:JSON.stringify({brainMode:mode})});
+  load();
+}
+async function testReply(){
+  const text=document.getElementById('testText').value;
+  const r=await api('/api/test',{method:'POST',body:JSON.stringify({text})});
+  document.getElementById('testOut').innerHTML=
+    `<div class="testout">${esc(r.text)}<div class="muted" style="margin-top:8px">Mode: ${esc(r.mode)}${r.provider?' · '+esc(r.provider):''}${r.escalate?' · eskalasi admin':''}</div></div>`;
+}
+load(); setInterval(load,15000);
+</script></body></html>

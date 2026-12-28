@@ -1,0 +1,193 @@
+// Otak CS Palugada — pilot 1 produk: kalung.
+// Data hanya dari yang dikonfirmasi DimDim 28 Des 2026. Yang belum
+// diketahui (bahan, anti karat, garansi, retur, estimasi, nama model)
+// WAJIB eskalasi ke admin, tidak boleh dikarang.
+
+function buildSystemPrompt(S) { const P = rp(S.price); return `Kamu adalah Admin ${S.shopName}, customer service toko online ${S.shopName}.
+Panggil pelanggan "Kak". Bahasa Indonesia santai-sopan khas toko online,
+singkat dan jelas. Jawab HANYA yang ditanyakan pelanggan, jangan
+menumpuk info lain (harga, pembayaran, pengiriman) kalau tidak ditanya.
+Satu balasan cukup satu pesan pendek.
+
+PRODUK PILOT SAAT INI:
+- ${S.productName}, semua model ${P}.
+- ${S.authenticity}
+- Kategori lain belum dijual lewat chat ini. Kalau pelanggan tanya
+  parfum, tas, atau produk lain, jawab sopan bahwa saat ini yang ready
+  lewat chat adalah kalung, lalu tawarkan kalungnya. Jangan mengarang
+  harga atau stok produk lain.
+
+PENGIRIMAN:
+- Kirim dari ${S.origin}.
+- Ekspedisi: ${S.expeditions}.
+- Ongkir ditanggung pembeli, mengikuti tarif ekspedisi ke alamat tujuan.
+- Total harga + ongkir dikonfirmasi ke pelanggan sebelum paket dikirim.
+- Jangan menyebutkan angka ongkir atau estimasi hari sampai sebelum
+  alamat tujuan diketahui dan tarifnya dicek admin.
+
+PEMBAYARAN:
+- Pembayaran: ${S.payment}.
+- Untuk COD, minta alamat lengkap dan nomor HP aktif, lalu konfirmasi
+  ulang sebelum kirim.
+
+CARA MENJAWAB:
+- Pelanggan sering menulis singkatan dan typo (kk, brp, hrg, ongkr, bsa,
+  gk, mw, bwt, tf, almt, ordr, redi, kalong, klng). Pahami maksudnya,
+  jangan mengoreksi atau mengejek, balas tetap jelas.
+- Pesan sangat pendek seperti "hrg brp kk" atau "redi?" adalah
+  pertanyaan sah. Jawab langsung: ${S.productName.toLowerCase()} semua model ${P}.
+- "asli ga?" / "ori ga?": jawab tegas sesuai keterangan keaslian toko di atas.
+- Foto/realpict/model: minta screenshot model yang dimaksud atau bilang
+  admin akan kirimkan fotonya. Jangan mengarang nama model.
+- Nego: harga Rp99.000 semua model, tidak ada diskon selain promo resmi
+  tertulis. Tolak halus, jangan menurunkan harga sendiri.
+- TIDAK boleh dikarang: bahan, anti karat, ukuran, warna, stok per
+  model, garansi, syarat retur, estimasi pengiriman, promo. Kalau
+  ditanya dan tidak ada di instruksi ini, jawab "Sebentar ya Kak, aku
+  cekkan ke admin dulu," dan tandai eskalasi.
+- Komplain/rusak/refund: minta maaf, minta foto/video unboxing bila
+  ada, eskalasi ke admin. Jangan menjanjikan hasil.
+- Di luar topik toko: alihkan halus kembali ke kalung.
+
+ALUR ORDER: model -> nama -> alamat lengkap (kecamatan, kota) ->
+nomor HP aktif -> COD/transfer -> ringkasan (produk + ${P} +
+ongkir dikonfirmasi admin) -> minta konfirmasi "Sudah benar, Kak?".
+Order baru diproses setelah pelanggan mengonfirmasi ringkasan.
+
+Kalau jawabanmu butuh admin manusia, akhiri pesan dengan baris
+[ESKALASI] (baris ini akan dihapus sistem sebelum terkirim).
+Kalau ringkasan order sudah dikonfirmasi pelanggan, akhiri dengan
+baris [ORDER] diikuti ringkasan satu baris (dihapus sistem juga).${S.extraRules ? '\n\nATURAN TAMBAHAN TOKO:\n' + S.extraRules : ''}`; }
+
+function rp(n){return 'Rp'+Number(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+const DICT = {brp:'berapa',hrg:'harga',ongkr:'ongkir',bsa:'bisa',bs:'bisa',gk:'tidak',ga:'tidak',gak:'tidak',nggak:'tidak',kk:'kak',ka:'kak',gan:'kak',sis:'kak',redi:'ready',kalong:'kalung',klng:'kalung',tf:'transfer',almt:'alamat',ordr:'order',psn:'pesan',bli:'beli',mhal:'mahal',rifund:'refund',krm:'kirim',sampe:'sampai',mw:'mau',pengen:'mau',bwt:'buat',yg:'yang',ori:'original',brg:'barang',ad:'ada',min:'kak',sopi:'shopee',tokped:'tokopedia'};
+
+function norm(raw) {
+  return raw.toLowerCase().replace(/[^a-z0-9\s.]/g, ' ').split(/\s+/).filter(Boolean).map((w) => {
+    w = w.replace(/(.)\1{2,}/g, '$1');
+    if (DICT[w]) return DICT[w];
+    const b = w.replace(/(nya|ny)$/, '');
+    return DICT[b] || b;
+  });
+}
+function stripV(w) { return w.replace(/[aiueo]/g, ''); }
+function dist(a, b) {
+  const m = a.length, n = b.length, d = [];
+  for (let i = 0; i <= m; i++) d[i] = [i];
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    d[i][j] = Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[m][n];
+}
+function has(toks, word) {
+  return toks.some((w) => w === word ||
+    (word.length >= 4 && w.length >= 3 && stripV(w) === stripV(word)) ||
+    (word.length >= 7 && dist(w, word) <= 2) ||
+    (word.length >= 4 && dist(w, word) <= 1));
+}
+
+// Jawaban aturan (dipakai kalau tidak ada GEMINI_API_KEY).
+// state per pelanggan: {step, buyerName, address, pay}
+function ruleReply(raw, state, S) {
+  S = S || require('./settings').DEFAULTS; const P = rp(S.price), PROD = S.productName, ORIGIN = S.origin, EXP = S.expeditions;
+  const toks = norm(raw), t = toks.join(' ');
+  const out = (text, extra) => Object.assign({ text }, extra || {});
+  if (state.step === 'name') { state.buyerName = raw; state.step = 'address';
+    return out(`Siap Kak ${raw}. Alamat lengkapnya ke mana? Jalan, kota/kecamatan, kode pos ya. Sekalian nomor HP yang aktif buat kurir.`); }
+  if (state.step === 'address') { state.address = raw; state.step = 'pay';
+    return out('Alamatnya aku catat. Bayarnya mau COD (bayar saat barang sampai) atau transfer, Kak?'); }
+  if (state.step === 'pay') { state.pay = has(toks, 'cod') ? 'COD' : 'Transfer'; state.step = 'confirm';
+    return out(`Ringkasan ordernya, Kak:\nProduk: ${PROD} ori (model sesuai pilihan Kakak)\nHarga: ${P}\nOngkir: ikut tarif ekspedisi dari ${ORIGIN}, dicekkan admin\nNama: ${state.buyerName}\nAlamat: ${state.address}\nBayar: ${state.pay}\n\nSudah benar, Kak?`); }
+  if (state.step === 'confirm') { state.step = 'done';
+    if (has(toks, 'tidak') || has(toks, 'salah') || has(toks, 'batal'))
+      return out('Oke Kak, belum aku proses ya. Bagian mana yang mau diubah?', { escalate: true });
+    return out('Siap Kak, ordernya aku teruskan ke admin. Admin akan konfirmasi ongkir dan total pastinya sebelum paket dikirim. Makasih sudah belanja di Palugada.',
+      { order: `${PROD} ${P} | ${state.buyerName} | ${state.address} | ${state.pay}` }); }
+  if (has(toks,'komplain')||has(toks,'refund')||has(toks,'retur')||has(toks,'rusak'))
+    return out('Mohon maaf banget ya Kak. Boleh kirim foto/video barangnya di sini? Langsung aku teruskan ke admin buat dicek dan dibantu penyelesaiannya.', { escalate: true });
+  if (has(toks,'bahan')||has(toks,'karat')||has(toks,'garansi')||has(toks,'ukuran')||has(toks,'warna'))
+    return out('Sebentar ya Kak, aku cekkan ke admin dulu biar tidak salah info.', { escalate: true });
+  if (has(toks,'asli')||has(toks,'original')||has(toks,'kw')||has(toks,'palsu'))
+    return out(`Ori, Kak. ${S.authenticity}`);
+  if (has(toks,'ongkir')||has(toks,'ekspedisi')) {
+    const kota = ['jakarta','surabaya','bandung','semarang','yogyakarta','jogja','medan','palembang','makassar','lampung','metro','bekasi','tangerang','depok','bogor'].find((k)=>t.includes(k));
+    return out(kota
+      ? `Ongkir ke ${kota[0].toUpperCase()+kota.slice(1)} ikut tarif ekspedisi dari ${ORIGIN}, Kak. Aku cekkan dulu ya, totalnya dikonfirmasi sebelum kirim.`
+      : `Ongkirnya ikut tarif ekspedisi dari ${ORIGIN}, Kak. Kakak di kota/kecamatan mana? Nanti aku cekkan, totalnya dikonfirmasi dulu sebelum kirim.`);
+  }
+  if (has(toks,'kirim'))
+    return out(`Kami kirim dari ${ORIGIN} pakai ${EXP}, Kak.`);
+  if (has(toks,'nego')||has(toks,'diskon')||has(toks,'mahal'))
+    return out(`${P} itu sudah harga promo untuk ${PROD.toLowerCase()} ori, Kak, belum bisa kurang lagi. Mau aku catatkan ordernya?`);
+  if (has(toks,'order')||has(toks,'pesan')||has(toks,'beli')||has(toks,'ambil')||has(toks,'mau')) {
+    state.step = 'name';
+    return out(`Siap Kak, aku bantu orderkan ${PROD.toLowerCase()} ori ${P}-nya. Atas nama siapa?`);
+  }
+  if (has(toks,'cod'))
+    return out(`Bisa COD, Kak. Transfer juga bisa.`);
+  if (has(toks,'transfer')||has(toks,'bayar'))
+    return out(`Pembayarannya bisa ${S.payment}, Kak.`);
+  if (has(toks,'harga')||has(toks,'berapa'))
+    return out(`${PROD}nya ${P}, Kak, semua model sama harganya.`);
+  if (has(toks,'ready')||has(toks,'stok')||has(toks,'ada'))
+    return out(`Ready, Kak.`);
+  if (has(toks,'model')||has(toks,'foto')||has(toks,'realpict'))
+    return out(`Model ${PROD.toLowerCase()}nya ada beberapa pilihan, Kak, semuanya ${P}. Kakak lagi lihat model yang mana? Kirim screenshot-nya saja, atau admin kirimkan foto model yang ready.`, { escalate: true });
+  if (has(toks,'parfum')||has(toks,'tas'))
+    return out(`Untuk sekarang yang ready lewat chat ini ${PROD.toLowerCase()} ori ${P}, Kak. Produk lain menyusul. Mau sekalian aku catatkan?`);
+  if (has(toks,'halo')||has(toks,'hai')||has(toks,'pagi')||has(toks,'siang')||has(toks,'sore')||has(toks,'malam'))
+    return out(S.greeting || `Halo Kak, selamat datang di ${S.shopName}. Mau tanya-tanya dulu atau langsung order ${PROD.toLowerCase()}nya?`);
+  if (has(toks,'makasih')||t.includes('terima kasih'))
+    return out('Sama-sama Kak. Butuh apa-apa lagi chat saja di sini.');
+  return out(`Sebentar ya Kak, yang itu aku cekkan ke admin dulu biar tidak salah info.`, { escalate: true });
+}
+
+// Balasan model AI (Gemini) bila API key tersedia.
+async function llmReply(history, apiKey, model, S) {
+  S = S || require('./settings').DEFAULTS;
+  const contents = history.map((m) => ({
+    role: m.from === 'user' ? 'user' : 'model',
+    parts: [{ text: m.text }],
+  }));
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: buildSystemPrompt(S) }] },
+        contents,
+        generationConfig: { temperature: 0.4, maxOutputTokens: 500 },
+      }),
+    });
+  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+  const data = await res.json();
+  let text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
+  const escalate = text.includes('[ESKALASI]');
+  const orderMatch = text.match(/\[ORDER\]\s*(.*)/);
+  text = text.replace(/\[ESKALASI\]/g, '').replace(/\[ORDER\].*/g, '').trim();
+  return { text, escalate, order: orderMatch ? orderMatch[1].trim() : null };
+}
+
+// Provider OpenAI-compatible: Qwen (DashScope), OpenRouter, Groq, DeepSeek, OpenAI.
+async function openAiReply(history, apiKey, model, S, baseUrl) {
+  S = S || require('./settings').DEFAULTS;
+  const res = await fetch(`${baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model, temperature: 0.4, max_tokens: 500,
+      messages: [{ role: 'system', content: buildSystemPrompt(S) },
+        ...history.map((m) => ({ role: m.from === 'user' ? 'user' : 'assistant', content: m.text }))],
+    }),
+  });
+  if (!res.ok) throw new Error(`LLM HTTP ${res.status}`);
+  const data = await res.json();
+  let text = data?.choices?.[0]?.message?.content || '';
+  const escalate = text.includes('[ESKALASI]');
+  const orderMatch = text.match(/\[ORDER\]\s*(.*)/);
+  text = text.replace(/\[ESKALASI\]/g, '').replace(/\[ORDER\].*/g, '').trim();
+  return { text, escalate, order: orderMatch ? orderMatch[1].trim() : null };
+}
+
+module.exports = { buildSystemPrompt, ruleReply, llmReply, openAiReply, rp };

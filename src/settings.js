@@ -1,0 +1,34 @@
+const fs = require('fs');
+const path = require('path');
+
+const DATA = path.join(__dirname, '..', 'data');
+const FILE = path.join(DATA, 'settings.json');
+
+const DEFAULTS = {
+  shopName: 'Palugada',
+  productName: 'Kalung',
+  price: 99000,
+  authenticity: 'Semua produk Palugada ori.',
+  origin: 'Metro, Lampung',
+  expeditions: 'J&T, Ninja, SAP',
+  payment: 'COD dan transfer',
+  adminNumber: '',
+  brainMode: 'rule', // 'rule' (gratis) atau 'llm'
+  llmProvider: 'qwen', // qwen | gemini | openrouter | groq | deepseek | openai
+  llmModel: '', // kosong = model hemat bawaan provider
+  greeting: '',
+  extraRules: '',
+};
+
+function load() {
+  try { return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(FILE, 'utf8')) }; }
+  catch (_) { return { ...DEFAULTS }; }
+}
+function save(patch) {
+  const next = { ...load(), ...patch };
+  next.price = Number(next.price) || DEFAULTS.price;
+  fs.mkdirSync(DATA, { recursive: true });
+  fs.writeFileSync(FILE, JSON.stringify(next, null, 2));
+  return next;
+}
+module.exports = { DEFAULTS, load, save, DATA };

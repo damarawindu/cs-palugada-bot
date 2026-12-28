@@ -1,0 +1,65 @@
+// Dashboard CS Palugada: atur AI, kelola nomor, pantau performa.
+// Jalankan lewat `npm start` (dashboard + bot) di port PORT (default 3000).
+// Kalau dashboard dibuka ke internet, WAJIB isi DASHBOARD_TOKEN di .env.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const manager = require('./manager');
+const updater = require('./updater');
+const settings = require('./settings');
+
+const TOKEN = process.env.DASHBOARD_TOKEN || '';
+const INDEX = path.join(__dirname, '..', 'public', 'index.html');
+
+function send(res, code, body, type = 'application/json') {
+  res.writeHead(code, { 'Content-Type': type });
+  res.end(type === 'application/json' ? JSON.stringify(body) : body);
+}
+function bodyJson(req) {
+  return new Promise((resolve) => {
+    let d = ''; req.on('data', (c) => (d += c));
+    req.on('end', () => { try { resolve(JSON.parse(d || '{}')); } catch (_) { resolve({}); } });
+  });
+}
+
+function createServer() {
+  return http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    const p = url.pathname;
+    if (TOKEN && p.startsWith('/api/') &&
+        req.headers['x-dashboard-token'] !== TOKEN && url.searchParams.get('token') !== TOKEN)
+      return send(res, 401, { error: 'Token dashboard salah' });
+    try {
+      if (p === '/' || p === '/index.html')
+        return send(res, 200, fs.readFileSync(INDEX, 'utf8'), 'text/html; charset=utf-8');
+      if (p === '/api/status') return send(res, 200, {
+        numbers: manager.listNumbers(), settings: settings.load(),
+        llmReady: manager.llmReady() });
+      if (p === '/api/metrics') return send(res, 200, manager.metrics());
+      if (p === '/api/chats') return send(res, 200, manager.readLog('chats.jsonl', 50));
+      if (p === '/api/orders') return send(res, 200, manager.readLog('orders.jsonl', 50));
+      if (p === '/api/escalations') return send(res, 200, manager.readLog('escalations.jsonl', 50));
+      if (p === '/api/test' && req.method === 'POST') {
+        const b = await bodyJson(req);
+        return send(res, 200, await manager.testReply(String(b.text || ''), b.mode));
+      }
+      if (p === '/api/settings' && req.method === 'POST')
+        return send(res, 200, settings.save(await bodyJson(req)));
+      if (p === '/api/numbers' && req.method === 'POST') {
+        const b = await bodyJson(req);
+        const added = manager.addNumber(b.phone, b.label);
+        await manager.startNumber(added.phone);
+        return send(res, 200, manager.listNumbers());
+      }
+      const m = p.match(/^\/api\/numbers\/(\d+)\/(start|stop|remove)$/);
+      if (m && req.method === 'POST') {
+        if (m[2] === 'start') await manager.startNumber(m[1]);
+        if (m[2] === 'stop') manager.stopNumber(m[1]);
+        if (m[2] === 'remove') manager.removeNumber(m[1]);
+        return send(res, 200, manager.listNumbers());
+      }
+      return send(res, 404, { error: 'Tidak ditemukan' });
+    } catch (e) { return send(res, 400, { error: e.message }); }
+  });
+}
+module.exports = { createServer };

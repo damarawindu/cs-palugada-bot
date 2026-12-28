@@ -1,0 +1,205 @@
+// Manajer multi-nomor: satu instance bot per nomor cadangan.
+// Aturan main tetap: hanya membalas chat masuk, tidak broadcast.
+const fs = require('fs');
+const path = require('path');
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } =
+  require('@whiskeysockets/baileys');
+const QRCode = require('qrcode');
+const { HttpsProxyAgent } = require('https-proxy-agent');
+const { ruleReply, llmReply, openAiReply } = require('./brain');
+const settings = require('./settings');
+
+const DATA = settings.DATA;
+const NUMBERS_FILE = path.join(DATA, 'numbers.json');
+const PROVIDERS = {
+  qwen: { key: process.env.QWEN_API_KEY || process.env.DASHSCOPE_API_KEY || '',
+    base: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1', model: 'qwen3.7-flash' },
+  openrouter: { key: process.env.OPENROUTER_API_KEY || '',
+    base: 'https://openrouter.ai/api/v1', model: 'qwen/qwen3.7-flash' },
+  groq: { key: process.env.GROQ_API_KEY || '',
+    base: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+  deepseek: { key: process.env.DEEPSEEK_API_KEY || '',
+    base: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  openai: { key: process.env.OPENAI_API_KEY || '',
+    base: 'https://api.openai.com/v1', model: 'gpt-6-luna' },
+  gemini: { key: process.env.GEMINI_API_KEY || '', model: process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite' },
+};
+function llmReady() { return Object.values(PROVIDERS).some((p) => p.key); }
+async function llm(S, history) {
+  const p = PROVIDERS[S.llmProvider] || PROVIDERS.qwen;
+  if (!p.key) throw new Error('API key provider belum diisi');
+  const model = S.llmModel || p.model;
+  return S.llmProvider === 'gemini'
+    ? llmReply(history, p.key, model, S)
+    : openAiReply(history, p.key, model, S, p.base);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function loadNumbers() {
+  try { return JSON.parse(fs.readFileSync(NUMBERS_FILE, 'utf8')); } catch (_) { return []; }
+}
+function saveNumbers(list) {
+  fs.mkdirSync(DATA, { recursive: true });
+  fs.writeFileSync(NUMBERS_FILE, JSON.stringify(list, null, 2));
+}
+function log(file, obj) {
+  fs.mkdirSync(DATA, { recursive: true });
+  fs.appendFileSync(path.join(DATA, file),
+    JSON.stringify({ at: new Date().toISOString(), ...obj }) + '\n');
+}
+function readLog(file, limit = 200) {
+  try {
+    return fs.readFileSync(path.join(DATA, file), 'utf8').trim().split('\n')
+      .filter(Boolean).slice(-limit).map((l) => { try { return JSON.parse(l); } catch (_) { return null; } })
+      .filter(Boolean).reverse();
+  } catch (_) { return []; }
+}
+
+const instances = new Map(); // phone -> {sock, status, qrDataUrl, pairingCode, sessions, startedAt}
+
+async function startNumber(phone) {
+  phone = String(phone).replace(/\D/g, '');
+  if (instances.has(phone) && instances.get(phone).status !== 'stopped')
+    return statusOf(phone);
+  const inst = { status: 'connecting', qrDataUrl: null, pairingCode: null,
+    sessions: new Map(), startedAt: new Date().toISOString(), sock: null };
+  instances.set(phone, inst);
+
+  const { state, saveCreds } = await useMultiFileAuthState(path.join(DATA, `auth-${phone}`));
+  const proxy = process.env.https_proxy || process.env.HTTPS_PROXY;
+  const sock = makeWASocket({ auth: state, printQRInTerminal: false,
+    options: { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' } },
+    ...(proxy ? { agent: new HttpsProxyAgent(proxy,
+      process.env.NODE_EXTRA_CA_CERTS && fs.existsSync(process.env.NODE_EXTRA_CA_CERTS)
+        ? { ca: fs.readFileSync(process.env.NODE_EXTRA_CA_CERTS) } : {}) } : {}) });
+  inst.sock = sock;
+  sock.ev.on('creds.update', saveCreds);
+
+  let pairingRequested = false;
+  sock.ev.on('connection.update', async (u) => {
+    const { connection, lastDisconnect, qr } = u;
+    if (qr) {
+      inst.status = 'waiting_scan';
+      inst.qrDataUrl = await QRCode.toDataURL(qr).catch(() => null);
+      if (!pairingRequested && !sock.authState.creds.registered) {
+        pairingRequested = true;
+        inst.pairingCode = await sock.requestPairingCode(phone).catch(() => null);
+      }
+    }
+    if (connection === 'open') { inst.status = 'online'; inst.qrDataUrl = null; inst.pairingCode = null; }
+    if (connection === 'close') {
+      const code = lastDisconnect?.error?.output?.statusCode;
+      if (code === DisconnectReason.loggedOut) { inst.status = 'logged_out'; }
+      else if (inst.status !== 'stopped') {
+        inst.status = 'reconnecting';
+        instances.delete(phone);
+        setTimeout(() => { if (!instances.has(phone)) startNumber(phone).catch(() => {}); }, 20000);
+      }
+    }
+  });
+
+  sock.ev.on('messages.upsert', async ({ messages, type }) => {
+    if (type !== 'notify') return;
+    const S = settings.load();
+    for (const msg of messages) {
+      const jid = msg.key.remoteJid || '';
+      if (msg.key.fromMe) continue;
+      // chat pribadi saja; WhatsApp sekarang juga memakai alamat @lid
+      if (!jid.endsWith('@s.whatsapp.net') && !jid.endsWith('@lid')) continue;
+      const inner = msg.message?.ephemeralMessage?.message || msg.message?.viewOnceMessage?.message || msg.message;
+      const text = inner?.conversation || inner?.extendedTextMessage?.text || '';
+      if (!text.trim()) continue;
+      if (!inst.sessions.has(jid)) inst.sessions.set(jid, { state: { step: 'chat' }, history: [] });
+      const s = inst.sessions.get(jid);
+      s.history.push({ from: 'user', text });
+      if (s.history.length > 30) s.history = s.history.slice(-30);
+      let reply;
+      try {
+        reply = S.brainMode === 'llm'
+          ? await llm(S, s.history)
+          : ruleReply(text, s.state, S);
+      } catch (e) { reply = ruleReply(text, s.state, S); }
+      if (!reply.text) continue;
+      s.history.push({ from: 'bot', text: reply.text });
+      await sock.sendPresenceUpdate('composing', jid).catch(() => {});
+      await sleep(1200 + Math.random() * 1800);
+      await sock.sendMessage(jid, { text: reply.text }).catch(() => {});
+      log('chats.jsonl', { phone, jid, in: text, out: reply.text });
+      const admin = String(S.adminNumber || '').replace(/\D/g, '');
+      if (reply.order) {
+        log('orders.jsonl', { phone, jid, order: reply.order });
+        if (admin) await sock.sendMessage(`${admin}@s.whatsapp.net`,
+          { text: `ORDER BARU ${S.shopName}\n${reply.order}\nDari: ${jid.split('@')[0]}` }).catch(() => {});
+      }
+      if (reply.escalate) {
+        log('escalations.jsonl', { phone, jid, in: text });
+        if (admin) await sock.sendMessage(`${admin}@s.whatsapp.net`,
+          { text: `ESKALASI ${S.shopName}\nPelanggan: ${jid.split('@')[0]}\nPesan: ${text}` }).catch(() => {});
+      }
+    }
+  });
+  return statusOf(phone);
+}
+
+function stopNumber(phone) {
+  const inst = instances.get(phone);
+  if (inst) { inst.status = 'stopped'; try { inst.sock?.end(); } catch (_) {} instances.delete(phone); }
+  return statusOf(phone);
+}
+function statusOf(phone) {
+  const inst = instances.get(phone);
+  const saved = loadNumbers().find((n) => n.phone === phone);
+  return { phone, label: saved?.label || '', enabled: saved?.enabled !== false,
+    status: inst ? inst.status : 'stopped',
+    qrDataUrl: inst?.qrDataUrl || null, pairingCode: inst?.pairingCode || null,
+    startedAt: inst?.startedAt || null };
+}
+function listNumbers() {
+  const saved = loadNumbers();
+  const phones = new Set([...saved.map((n) => n.phone), ...instances.keys()]);
+  return [...phones].map(statusOf);
+}
+function addNumber(phone, label) {
+  phone = String(phone).replace(/\D/g, '');
+  if (!/^62\d{8,13}$/.test(phone)) throw new Error('Nomor harus format 628xxxxxxxxxx');
+  const list = loadNumbers();
+  if (!list.find((n) => n.phone === phone)) { list.push({ phone, label: label || '', enabled: true }); saveNumbers(list); }
+  return statusOf(phone);
+}
+function removeNumber(phone) {
+  stopNumber(phone);
+  saveNumbers(loadNumbers().filter((n) => n.phone !== phone));
+}
+function metrics() {
+  const chats = readLog('chats.jsonl', 100000);
+  const orders = readLog('orders.jsonl', 100000);
+  const esc = readLog('escalations.jsonl', 100000);
+  const today = new Date().toISOString().slice(0, 10);
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
+    days.push({ date: d,
+      chats: chats.filter((c) => c.at.startsWith(d)).length,
+      orders: orders.filter((o) => o.at.startsWith(d)).length });
+  }
+  const customers = new Set(chats.map((c) => c.jid)).size;
+  return {
+    totalChats: chats.length, chatsToday: chats.filter((c) => c.at.startsWith(today)).length,
+    totalOrders: orders.length, ordersToday: orders.filter((o) => o.at.startsWith(today)).length,
+    escalations: esc.length, customers,
+    conversion: customers ? Math.round((orders.length / customers) * 1000) / 10 : 0,
+    days,
+  };
+}
+
+async function testReply(text, mode) {
+  const S = settings.load();
+  if (mode) S.brainMode = mode;
+  const history = [{ from: 'user', text }];
+  if (S.brainMode === 'llm') {
+    try { return { ...(await llm(S, history)), mode: 'llm', provider: S.llmProvider }; }
+    catch (e) { return { ...ruleReply(text, { step: 'chat' }, S), mode: 'rule-fallback', error: e.message }; }
+  }
+  return { ...ruleReply(text, { step: 'chat' }, S), mode: 'rule' };
+}
+module.exports = { startNumber, stopNumber, listNumbers, addNumber, removeNumber, metrics, readLog, loadNumbers, llmReady, testReply };
