@@ -18,6 +18,7 @@ const DEFAULTS = {
   llmModel: '', // kosong = model hemat bawaan provider
   greeting: '',
   extraRules: '',
+  knowledge: [], // [{kata:'bahan,material', jawab:'...'}] untuk Mode Aturan + AI
 };
 
 function load() {

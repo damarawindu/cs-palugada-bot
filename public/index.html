@@ -53,6 +53,16 @@ code{background:var(--card2);padding:2px 7px;border-radius:6px}
 <p class="muted" id="saveMsg"></p></section>
 </div>
 <div class="cols">
+<section class="card"><h2>Closingan (pesanan tercatat)</h2>
+<p class="muted">Semua order yang closing tercatat di sini dan tersimpan di laptop, jadi tetap aman walau nomor WhatsApp bermasalah. Ubah statusnya sambil kamu proses.</p>
+<div id="closing"></div>
+<p><a href="/api/closing.csv"><button class="ghost" type="button">Unduh CSV closingan</button></a></p></section>
+<section class="card"><h2>Pengetahuan toko (knowledge)</h2>
+<p class="muted">Isi pertanyaan yang sering muncul beserta jawabannya. Dipakai Mode Aturan (dicocokkan dari kata kunci) dan Mode AI (sebagai bahan jawaban). Contoh kata kunci: bahan, material, anti karat</p>
+<div id="knowledgeList"></div>
+<label>Kata kunci (pisahkan koma)</label><input id="kKata" placeholder="cth: bahan, material">
+<label>Jawaban bot</label><input id="kJawab" placeholder="cth: Bahannya titanium, Kak. Tidak mudah karat.">
+<button onclick="addKnowledge()">Tambah pengetahuan</button></section>
 <section class="card"><h2>Percakapan terakhir</h2><div id="chats"></div></section>
 <section class="card"><h2>Order masuk</h2><div id="orders"></div>
 <h2 style="margin-top:18px">Eskalasi ke admin</h2><div id="escalations"></div></section>
@@ -116,6 +126,7 @@ async function load(){
  const tbl=(rows,cols)=>rows.length?`<table>${rows.slice(0,15).map(r=>'<tr>'+cols.map(c=>`<td>${esc(c(r))}</td>`).join('')+'</tr>').join('')}</table>`:'<p class="muted">Belum ada data.</p>';
  document.getElementById('chats').innerHTML=tbl(chats,[r=>r.at.slice(5,16).replace('T',' '),r=>r.in,r=>r.out]);
  document.getElementById('orders').innerHTML=tbl(orders,[r=>r.at.slice(5,16).replace('T',' '),r=>r.order]);
+ renderClosing(); if(!document.getElementById('kKata').matches(':focus')&&!document.getElementById('kJawab').matches(':focus')) renderKnowledge();
  document.getElementById('escalations').innerHTML=tbl(escList,[r=>r.at.slice(5,16).replace('T',' '),r=>r.in]);
 }
 async function addNumber(){
@@ -146,5 +157,30 @@ async function testReply(){
   document.getElementById('testOut').innerHTML=
     `<div class="testout">${esc(r.text)}<div class="muted" style="margin-top:8px">Mode: ${esc(r.mode)}${r.provider?' · '+esc(r.provider):''}${r.escalate?' · eskalasi admin':''}${r.error?' · error AI: '+esc(r.error):''}</div></div>`;
 }
+
+async function renderClosing(){
+  const list=await api('/api/closing');
+  const st=['baru','diproses','terkirim','selesai','batal'];
+  document.getElementById('closing').innerHTML=list.length?'<table>'+list.map(o=>`<tr><td>${esc(o.at.slice(5,16).replace('T',' '))}</td><td>${esc(o.pelanggan)}</td><td>${esc(o.order)}</td><td><select onchange="setClosing('${o.id}',this.value)">${st.map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')+'</table>':'<p class="muted">Belum ada closingan. Order yang selesai lewat bot akan muncul di sini.</p>';
+}
+async function setClosing(id,status){await api('/api/closing/'+id+'/status',{method:'POST',body:JSON.stringify({status})});}
+function renderKnowledge(){
+  const list=settings.knowledge||[];
+  document.getElementById('knowledgeList').innerHTML=list.length?'<table>'+list.map((k,i)=>`<tr><td><b>${esc(k.kata)}</b></td><td>${esc(k.jawab)}</td><td><button class="danger" onclick="delKnowledge(${i})">Hapus</button></td></tr>`).join('')+'</table>':'<p class="muted">Belum ada pengetahuan. Tambahkan di bawah.</p>';
+}
+async function addKnowledge(){
+  const kata=document.getElementById('kKata').value.trim(), jawab=document.getElementById('kJawab').value.trim();
+  if(!kata||!jawab)return alert('Isi kata kunci dan jawabannya dulu.');
+  settings.knowledge=[...(settings.knowledge||[]),{kata,jawab}];
+  await api('/api/settings',{method:'POST',body:JSON.stringify({knowledge:settings.knowledge})});
+  document.getElementById('kKata').value='';document.getElementById('kJawab').value='';
+  renderKnowledge();
+}
+async function delKnowledge(i){
+  settings.knowledge=(settings.knowledge||[]).filter((_,x)=>x!==i);
+  await api('/api/settings',{method:'POST',body:JSON.stringify({knowledge:settings.knowledge})});
+  renderKnowledge();
+}
+
 load(); setInterval(load,15000);
 </script></body></html>

@@ -45,6 +45,21 @@ function saveNumbers(list) {
   fs.mkdirSync(DATA, { recursive: true });
   fs.writeFileSync(NUMBERS_FILE, JSON.stringify(list, null, 2));
 }
+const CLOSING_FILE = path.join(DATA, 'closing.json');
+function loadClosing() { try { return JSON.parse(fs.readFileSync(CLOSING_FILE, 'utf8')); } catch (_) { return []; } }
+function saveClosing(list) { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(CLOSING_FILE, JSON.stringify(list, null, 2)); }
+function addClosing(phone, jid, order) {
+  const list = loadClosing();
+  list.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    at: new Date().toISOString(), phone, pelanggan: jid.split('@')[0], order, status: 'baru' });
+  saveClosing(list);
+}
+function setClosingStatus(id, status) {
+  const list = loadClosing();
+  const it = list.find((x) => x.id === id);
+  if (it) { it.status = status; saveClosing(list); }
+  return list;
+}
 function log(file, obj) {
   fs.mkdirSync(DATA, { recursive: true });
   fs.appendFileSync(path.join(DATA, file),
@@ -131,6 +146,7 @@ async function startNumber(phone) {
       const admin = String(S.adminNumber || '').replace(/\D/g, '');
       if (reply.order) {
         log('orders.jsonl', { phone, jid, order: reply.order });
+        addClosing(phone, jid, reply.order);
         if (admin) await sock.sendMessage(`${admin}@s.whatsapp.net`,
           { text: `ORDER BARU ${S.shopName}\n${reply.order}\nDari: ${jid.split('@')[0]}` }).catch(() => {});
       }
@@ -205,4 +221,4 @@ async function testReply(text, mode) {
   }
   return { ...ruleReply(text, { step: 'chat' }, S), mode: 'rule' };
 }
-module.exports = { startNumber, stopNumber, listNumbers, addNumber, removeNumber, metrics, readLog, loadNumbers, llmReady, testReply };
+module.exports = { startNumber, stopNumber, listNumbers, addNumber, removeNumber, metrics, readLog, loadNumbers, llmReady, testReply, loadClosing, setClosingStatus };

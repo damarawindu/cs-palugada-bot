@@ -57,7 +57,7 @@ Order baru diproses setelah pelanggan mengonfirmasi ringkasan.
 Kalau jawabanmu butuh admin manusia, akhiri pesan dengan baris
 [ESKALASI] (baris ini akan dihapus sistem sebelum terkirim).
 Kalau ringkasan order sudah dikonfirmasi pelanggan, akhiri dengan
-baris [ORDER] diikuti ringkasan satu baris (dihapus sistem juga).${S.extraRules ? '\n\nATURAN TAMBAHAN TOKO:\n' + S.extraRules : ''}`; }
+baris [ORDER] diikuti ringkasan satu baris (dihapus sistem juga).${S.extraRules ? '\n\nATURAN TAMBAHAN TOKO:\n' + S.extraRules : ''}${(S.knowledge||[]).length ? '\n\nPENGETAHUAN TOKO (jawab sesuai ini):\n' + S.knowledge.map(k=>'- '+k.kata+': '+k.jawab).join('\n') : ''}`; }
 
 function rp(n){return 'Rp'+Number(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
 const DICT = {brp:'berapa',hrg:'harga',ongkr:'ongkir',bsa:'bisa',bs:'bisa',gk:'tidak',ga:'tidak',gak:'tidak',nggak:'tidak',kk:'kak',ka:'kak',gan:'kak',sis:'kak',redi:'ready',kalong:'kalung',klng:'kalung',tf:'transfer',almt:'alamat',ordr:'order',psn:'pesan',bli:'beli',mhal:'mahal',rifund:'refund',krm:'kirim',sampe:'sampai',mw:'mau',pengen:'mau',bwt:'buat',yg:'yang',ori:'original',brg:'barang',ad:'ada',min:'kak',klo:'kalau',sopi:'shopee',tokped:'tokopedia'};
@@ -92,6 +92,12 @@ function ruleReply(raw, state, S) {
   S = S || require('./settings').DEFAULTS; const P = rp(S.price), PROD = S.productName, ORIGIN = S.origin, EXP = S.expeditions;
   const toks = norm(raw), t = toks.join(' ');
   const out = (text, extra) => Object.assign({ text }, extra || {});
+  if (state.step === 'chat') {
+  for (const k of (S.knowledge || [])) {
+    const keys = String(k.kata || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+    if (keys.some((key) => t.includes(key))) return out(k.jawab);
+  }
+  }
   if (state.step === 'name') { state.buyerName = raw; state.step = 'address';
     return out(`Siap Kak ${raw}. Alamat lengkapnya ke mana? Jalan, kota/kecamatan, kode pos ya. Sekalian nomor HP yang aktif buat kurir.`); }
   if (state.step === 'address') { state.address = raw; state.step = 'pay';

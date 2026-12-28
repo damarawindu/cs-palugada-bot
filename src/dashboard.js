@@ -42,6 +42,20 @@ function createServer() {
       if (p === '/api/metrics') return send(res, 200, manager.metrics());
       if (p === '/api/chats') return send(res, 200, manager.readLog('chats.jsonl', 50));
       if (p === '/api/orders') return send(res, 200, manager.readLog('orders.jsonl', 50));
+      if (p === '/api/closing') return send(res, 200, manager.loadClosing());
+      if (p === '/api/closing.csv') {
+        const rows = [['waktu','pelanggan','order','status']].concat(manager.loadClosing()
+          .map((o) => [o.at, o.pelanggan, o.order, o.status]));
+        const csv = rows.map((r) => r.map((c) => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+        res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="closing-palugada.csv"' });
+        return res.end(csv);
+      }
+      const cm = p.match(/^\/api\/closing\/([a-z0-9]+)\/status$/);
+      if (cm && req.method === 'POST') {
+        const b = await bodyJson(req);
+        return send(res, 200, manager.setClosingStatus(cm[1], String(b.status || 'baru')));
+      }
       if (p === '/api/escalations') return send(res, 200, manager.readLog('escalations.jsonl', 50));
       if (p === '/api/test' && req.method === 'POST') {
         const b = await bodyJson(req);
