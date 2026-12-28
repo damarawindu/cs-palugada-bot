@@ -118,6 +118,25 @@ function ruleReply(raw, state, S) {
       return out('Oke Kak, belum aku proses ya. Bagian mana yang mau diubah?', { escalate: true });
     return out('Siap Kak, ordernya aku teruskan ke admin. Admin akan konfirmasi ongkir dan total pastinya sebelum paket dikirim. Makasih sudah belanja di Palugada.',
       { order: `${PROD} ${P} | ${state.buyerName} | ${state.address} | ${state.pay}` }); }
+  if (state.step === 'chat') {
+    // Banyak pertanyaan dalam satu chat: jawab semuanya sekaligus, ringkas.
+    const parts = []; let unknown = false;
+    if (has(toks,'harga') || (has(toks,'berapa') && !has(toks,'ongkir'))) parts.push(`${PROD}nya ${P}, semua model sama`);
+    if (has(toks,'asli') || has(toks,'original') || has(toks,'kw') || has(toks,'palsu')) parts.push('ori, semua produk kami ori');
+    if (has(toks,'cod')) parts.push('bisa COD, transfer juga bisa');
+    else if (has(toks,'transfer') || has(toks,'bayar')) parts.push(`pembayaran bisa ${S.payment}`);
+    if (has(toks,'ready') || has(toks,'stok')) parts.push('stoknya ready');
+    if (has(toks,'ongkir')) { const kota = ['jakarta','surabaya','bandung','semarang','yogyakarta','jogja','medan','palembang','makassar','lampung','metro','bekasi','tangerang','depok','bogor'].find((k)=>t.includes(k));
+      parts.push(kota ? `ongkir ke ${kota[0].toUpperCase()+kota.slice(1)} ikut tarif ekspedisi dari ${ORIGIN}, total dikonfirmasi sebelum kirim`
+                       : `ongkir ikut tarif ekspedisi dari ${ORIGIN}, total dikonfirmasi sebelum kirim`); }
+    if (has(toks,'toko') || has(toks,'pengiriman')) parts.push(`kirim dari ${ORIGIN} pakai ${EXP}`);
+    if (has(toks,'bahan') || has(toks,'karat') || has(toks,'garansi') || has(toks,'ukuran') || has(toks,'warna')) unknown = true;
+    if (parts.length >= 2) {
+      const joined = parts.map((p) => p[0].toUpperCase() + p.slice(1)).join('. ') + ', Kak.';
+      return out(unknown ? joined + ' Untuk detail lainnya aku cekkan ke admin dulu ya.' : joined,
+        unknown ? { escalate: true } : {});
+    }
+  }
   if ((t.includes('kalau rusak')||t.includes('klo rusak')||has(toks,'garansi')) && !has(toks,'sudah'))
     return out('Sebentar ya Kak, soal garansi aku cekkan ke admin dulu biar tidak salah info.', { escalate: true });
   if (has(toks,'komplain')||has(toks,'refund')||has(toks,'retur')||has(toks,'rusak'))

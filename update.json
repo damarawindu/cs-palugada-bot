@@ -1,6 +1,6 @@
 {
-  "version": "1.8.2",
+  "version": "1.8.3",
   "files": {
-    "public/index.html": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/public/index.html"
+    "src/brain.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/brain.js"
   }
 }
