@@ -56,6 +56,22 @@ function createServer() {
         const b = await bodyJson(req);
         return send(res, 200, manager.setClosingStatus(cm[1], String(b.status || 'baru')));
       }
+      if (p === '/api/inbox') return send(res, 200, manager.inbox());
+      if (p === '/api/inbox/reply' && req.method === 'POST') {
+        const b = await bodyJson(req);
+        try { return send(res, 200, await manager.adminReply(b.phone, b.jid, String(b.text || ''))); }
+        catch (e) { return send(res, 400, { error: e.message }); }
+      }
+      if (p === '/api/inbox/pause' && req.method === 'POST') {
+        const b = await bodyJson(req);
+        return send(res, 200, { paused: manager.setPaused(b.jid, Boolean(b.on)) });
+      }
+      if (p === '/api/tickets') return send(res, 200, manager.loadTickets());
+      const tm = p.match(/^\/api\/tickets\/([a-z0-9]+)\/status$/);
+      if (tm && req.method === 'POST') {
+        const b = await bodyJson(req);
+        return send(res, 200, manager.setTicketStatus(tm[1], String(b.status || 'baru')));
+      }
       if (p === '/api/escalations') return send(res, 200, manager.readLog('escalations.jsonl', 50));
       if (p === '/api/test' && req.method === 'POST') {
         const b = await bodyJson(req);

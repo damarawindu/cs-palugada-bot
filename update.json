@@ -1,6 +1,8 @@
 {
-  "version": "1.3.1",
+  "version": "1.5.0",
   "files": {
+    "src/manager.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/manager.js",
+    "src/dashboard.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/dashboard.js",
     "public/index.html": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/public/index.html"
   }
 }

@@ -60,6 +60,50 @@ function setClosingStatus(id, status) {
   if (it) { it.status = status; saveClosing(list); }
   return list;
 }
+const TICKETS_FILE = path.join(DATA, 'tickets.json');
+const PAUSED_FILE = path.join(DATA, 'paused.json');
+function loadTickets() { try { return JSON.parse(fs.readFileSync(TICKETS_FILE, 'utf8')); } catch (_) { return []; } }
+function saveTickets(l) { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(TICKETS_FILE, JSON.stringify(l, null, 2)); }
+function addTicket(phone, jid, text) {
+  const l = loadTickets();
+  l.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    at: new Date().toISOString(), phone, pelanggan: jid.split('@')[0], jid, pesan: text, status: 'baru' });
+  saveTickets(l);
+}
+function setTicketStatus(id, status) {
+  const l = loadTickets(); const it = l.find((x) => x.id === id);
+  if (it) { it.status = status; saveTickets(l); }
+  return l;
+}
+function loadPaused() { try { return JSON.parse(fs.readFileSync(PAUSED_FILE, 'utf8')); } catch (_) { return []; } }
+function setPaused(jid, on) {
+  let l = loadPaused();
+  l = on ? [...new Set([...l, jid])] : l.filter((x) => x !== jid);
+  fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(PAUSED_FILE, JSON.stringify(l));
+  return l;
+}
+function inbox() {
+  const chats = readLog('chats.jsonl', 100000);
+  const byJid = new Map();
+  for (const c of chats) {
+    if (!byJid.has(c.jid)) byJid.set(c.jid, { jid: c.jid, phone: c.phone, pelanggan: c.jid.split('@')[0], messages: [] });
+    const t = byJid.get(c.jid);
+    t.messages.push({ at: c.at, from: 'pelanggan', text: c.in });
+    if (c.out) t.messages.push({ at: c.at, from: c.admin ? 'admin' : 'ai', text: c.out });
+  }
+  const paused = loadPaused();
+  return [...byJid.values()].map((t) => ({ ...t, paused: paused.includes(t.jid),
+    last: t.messages[t.messages.length - 1] }))
+    .sort((a, b) => String(b.last?.at).localeCompare(String(a.last?.at)));
+}
+async function adminReply(phone, jid, text) {
+  const inst = instances.get(phone);
+  if (!inst || !inst.sock) throw new Error('Nomor bot tidak online');
+  await inst.sock.sendMessage(jid, { text });
+  setPaused(jid, true);
+  log('chats.jsonl', { phone, jid, in: '', out: text, admin: true });
+  return { ok: true };
+}
 function log(file, obj) {
   fs.mkdirSync(DATA, { recursive: true });
   fs.appendFileSync(path.join(DATA, file),
@@ -131,6 +175,10 @@ async function startNumber(phone) {
       const s = inst.sessions.get(jid);
       s.history.push({ from: 'user', text });
       if (s.history.length > 30) s.history = s.history.slice(-30);
+      if (loadPaused().includes(jid)) {
+        log('chats.jsonl', { phone, jid, in: text, out: '' });
+        continue;
+      }
       let reply;
       try {
         reply = S.brainMode === 'llm'
@@ -152,6 +200,7 @@ async function startNumber(phone) {
       }
       if (reply.escalate) {
         log('escalations.jsonl', { phone, jid, in: text });
+        addTicket(phone, jid, text);
         if (admin) await sock.sendMessage(`${admin}@s.whatsapp.net`,
           { text: `ESKALASI ${S.shopName}\nPelanggan: ${jid.split('@')[0]}\nPesan: ${text}` }).catch(() => {});
       }
@@ -221,4 +270,4 @@ async function testReply(text, mode) {
   }
   return { ...ruleReply(text, { step: 'chat' }, S), mode: 'rule' };
 }
-module.exports = { startNumber, stopNumber, listNumbers, addNumber, removeNumber, metrics, readLog, loadNumbers, llmReady, testReply, loadClosing, setClosingStatus };
+module.exports = { startNumber, stopNumber, listNumbers, addNumber, removeNumber, metrics, readLog, loadNumbers, llmReady, testReply, loadClosing, setClosingStatus, loadTickets, setTicketStatus, inbox, adminReply, setPaused };

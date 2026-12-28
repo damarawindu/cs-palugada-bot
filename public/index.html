@@ -1,94 +1,166 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard CS Palugada</title>
+<title>CS Palugada — Dashboard</title>
 <style>
-:root{--bg:#0a1014;--card:#111c22;--card2:#1c2b33;--line:#22343e;--text:#e9edef;--muted:#8fa3ad;--green:#00c896;--green2:#00a884;--red:#f15c6d;--amber:#ffb020;--blue:#53bdeb}
+:root{--bg:#f4f6f8;--card:#fff;--line:#e3e8ec;--text:#17212b;--muted:#72828d;--green:#00a884;--green2:#00c896;--red:#d92d20;--amber:#b54708;--side:#0e1a22}
 *{box-sizing:border-box}
-body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:radial-gradient(1200px 500px at 80% -10%,rgba(0,200,150,.12),transparent),var(--bg);color:var(--text);line-height:1.5}
-header{position:sticky;top:0;z-index:10;padding:14px 22px;background:rgba(13,22,28,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-.brand{display:flex;align-items:center;gap:12px}
-.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--green),#007a63);display:grid;place-items:center;font-weight:800;color:#04241c;font-size:19px;box-shadow:0 4px 14px rgba(0,200,150,.35)}
-h1{font-size:18px;margin:0;letter-spacing:.2px}
-.sub{font-size:12px;color:var(--muted)}
-.head-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.pill{font-size:12px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted)}
-.pill b{color:var(--green)}
-main{padding:20px;display:grid;gap:16px;max-width:1240px;margin:auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.card{background:linear-gradient(180deg,#122029,#0f1a20);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.card h2{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
-.card h2::before{content:"";width:8px;height:8px;border-radius:3px;background:var(--green)}
-.stat{position:relative;overflow:hidden}
-.stat::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--green),transparent)}
-.stat b{font-size:30px;display:block;line-height:1.1}
-.stat span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
-label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px;text-transform:uppercase;letter-spacing:.5px}
-input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0b141a;color:var(--text);font-size:14px;transition:border-color .15s}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green)}
-button{padding:10px 16px;border:none;border-radius:999px;background:linear-gradient(135deg,var(--green),var(--green2));color:#04241c;font-weight:700;cursor:pointer;margin-top:14px;transition:transform .1s,filter .15s}
-button:hover{filter:brightness(1.08)}button:active{transform:scale(.98)}
-button.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
-button.danger{background:rgba(241,92,109,.15);color:var(--red);border:1px solid rgba(241,92,109,.4)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.num{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;background:#0d171d}
-.badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--card2);text-transform:uppercase;letter-spacing:.5px}
-.online{color:var(--green)}.waiting_scan,.connecting,.reconnecting{color:var(--amber)}.stopped,.logged_out{color:var(--red)}
-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
-td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+body{margin:0;font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+aside{width:220px;background:var(--side);color:#c7d3db;padding:20px 14px;flex-shrink:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.logo{display:flex;gap:10px;align-items:center;padding:2px 8px 18px;border-bottom:1px solid #1e303c;margin-bottom:16px}
+.logo i{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--green2),#007a63);display:grid;place-items:center;color:#fff;font-weight:800;font-style:normal;font-size:18px}
+.logo b{color:#fff;font-size:15px;display:block}.logo span{font-size:11px;color:#7d93a1}
+nav a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;color:#c7d3db;text-decoration:none;font-size:14px;margin-bottom:3px;cursor:pointer}
+nav a:hover{background:#15262f}
+nav a.on{background:rgba(0,200,150,.14);color:#2fe0b3;font-weight:600}
+nav .dot{width:7px;height:7px;border-radius:50%;background:#43565f;flex-shrink:0}
+nav a.on .dot{background:var(--green2)}
+.side-foot{margin-top:auto;background:#13242e;border:1px solid #1e303c;border-radius:12px;padding:12px;font-size:12px;color:#8fa5b2}
+.side-foot b{color:#2fe0b3}
+main{flex:1;padding:24px;min-width:0;max-width:1180px;margin:0 auto;width:100%}
+.page{display:none}.page.on{display:block}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.top h1{font-size:21px;margin:0}.top p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.btn{background:var(--green);color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:#fff;color:#33424e;border:1px solid #dde3e8}
+.btn.danger{background:#fef3f2;color:var(--red);border:1px solid #fecdca}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi b{font-size:28px;display:block;margin:4px 0 2px}
+.kpi em{font-style:normal;font-size:12px;color:var(--green);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 3px}
+.card .sub{font-size:12px;color:var(--muted);margin-bottom:12px}
+.bars{display:flex;gap:10px;align-items:flex-end;height:120px;padding-top:18px}
+.bar{flex:1;background:linear-gradient(180deg,var(--green2),#00967a);border-radius:7px 7px 0 0;min-height:4px;position:relative}
+.bar i{position:absolute;top:-19px;left:0;right:0;text-align:center;font-style:normal;font-size:11px;color:var(--muted)}
+.days{display:flex;gap:10px;margin-top:6px}.days span{flex:1;text-align:center;font-size:11px;color:#93a3ad}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:9px 5px;border-bottom:1px solid #eef1f4;vertical-align:top}
 tr:last-child td{border-bottom:none}
-.muted{color:var(--muted);font-size:13px}
-.bars{display:flex;gap:10px;align-items:flex-end;height:130px;margin-top:26px}
-.bar{flex:1;background:linear-gradient(180deg,var(--green),#007a63);border-radius:8px 8px 0 0;min-height:4px;position:relative}
-.bar i{position:absolute;top:-20px;left:0;right:0;text-align:center;font-style:normal;font-size:12px;color:var(--muted)}
-.days{display:flex;gap:10px;margin-top:6px}.days span{flex:1;text-align:center;font-size:11px;color:var(--muted)}
-img.qr{width:220px;height:220px;background:#fff;padding:8px;border-radius:14px}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}
-.mode{border:2px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;background:#0b141a;transition:border-color .15s,background .15s}
-.mode:hover{border-color:#2e4754}
-.mode.active{border-color:var(--green);background:rgba(0,200,150,.1)}
-.mode b{font-size:16px;display:block;margin-bottom:4px}
+.tag{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.tag.baru{background:#e6f7f2;color:#007a63}.tag.diproses{background:#fff4e0;color:var(--amber)}
+.tag.terkirim{background:#e8f2fd;color:#1763a6}.tag.selesai{background:#eef1f4;color:#475467}.tag.batal{background:#fef3f2;color:var(--red)}
+label{display:block;font-size:12px;color:var(--muted);margin:14px 0 5px;text-transform:uppercase;letter-spacing:.5px}
+input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #dde3e8;background:#fff;color:var(--text);font-size:14px;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:8px 0}
+.mode{border:2px solid var(--line);border-radius:13px;padding:15px;cursor:pointer;background:#fff}
+.mode:hover{border-color:#c4d2da}
+.mode.active{border-color:var(--green);background:#f0fbf7}
+.mode b{font-size:15px;display:block;margin-bottom:4px}
 .mode span{color:var(--muted);font-size:13px;line-height:1.45;display:block}
 .mode .cost{color:var(--green);font-weight:700;margin-top:8px}
-.testout{background:#0b141a;border:1px solid var(--line);border-left:3px solid var(--green);border-radius:12px;padding:12px;margin-top:10px;white-space:pre-wrap;font-size:14px}
-code{background:var(--card2);padding:2px 7px;border-radius:6px}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 0 24px}
-@media(max-width:640px){.modes{grid-template-columns:1fr}main{padding:12px}}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.num{border:1px solid var(--line);border-radius:13px;padding:15px;margin-bottom:11px}
+.badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef1f4;text-transform:uppercase;letter-spacing:.5px}
+.online{color:#007a63}.waiting_scan,.connecting,.reconnecting{color:var(--amber)}.stopped,.logged_out{color:var(--red)}
+.muted{color:var(--muted);font-size:13px}
+img.qr{width:220px;height:220px;background:#fff;padding:8px;border-radius:14px;border:1px solid var(--line)}
+.testout{background:#f0fbf7;border:1px solid #bfe9dc;border-radius:12px;padding:13px;margin-top:11px;white-space:pre-wrap;font-size:14px}
+code{background:#eef1f4;padding:2px 7px;border-radius:6px}
+.kn{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eef1f4;font-size:13px;align-items:start}
+.kn:last-child{border:none}
+
+.inbox{display:grid;grid-template-columns:250px 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.threads{border-right:1px solid #eef1f4;max-height:560px;overflow:auto}
+.thread{padding:12px;border-bottom:1px solid #eef1f4;font-size:12px;cursor:pointer}
+.thread.on{background:#f0fbf7}.thread b{font-size:13px}
+.thread span{color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatpane{padding:16px;background:#f8fafb;max-height:560px;overflow:auto}
+.bubble{max-width:75%;padding:9px 12px;border-radius:13px;font-size:13px;margin-bottom:8px;white-space:pre-wrap}
+.bubble.in{background:#fff;border:1px solid var(--line)}
+.bubble.out{background:#d9f5ea;margin-left:auto}
+.bubble small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start}
+.col{background:#eef1f4;border-radius:13px;padding:12px}
+.col h3{font-size:12px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.5px;color:#475467}
+.tiket{background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px;font-size:13px;margin-bottom:10px}
+.tiket span{color:var(--muted);font-size:12px}
+@media(max-width:760px){.inbox{grid-template-columns:1fr}.threads{max-height:200px}.kanban{grid-template-columns:1fr}}
+@media(max-width:760px){aside{display:none}main{padding:16px}.modes{grid-template-columns:1fr}}
 </style></head><body>
-<header><div class="brand"><div class="logo">P</div><div><h1>CS Palugada</h1><div class="sub">Dashboard customer service AI</div></div></div><div class="head-actions"><span class="pill" id="modeInfo">memuat…</span><button class="ghost" style="margin:0" onclick="cekUpdate()">Cek pembaruan</button></div></header>
+<aside>
+<div class="logo"><i>P</i><div><b>CS Palugada</b><span>Customer Service AI</span></div></div>
+<nav id="nav">
+<a data-page="dashboard" class="on"><span class="dot"></span>Dashboard</a>
+<a data-page="inbox"><span class="dot"></span>Inbox</a>
+<a data-page="otak"><span class="dot"></span>AI Agent</a>
+<a data-page="tiket"><span class="dot"></span>Tiket Eskalasi</a>
+<a data-page="closing"><span class="dot"></span>Closingan</a>
+<a data-page="percakapan"><span class="dot"></span>Percakapan</a>
+<a data-page="nomor"><span class="dot"></span>Nomor WhatsApp</a>
+</nav>
+<div class="side-foot">Mode otak<br><b id="modeInfo">memuat…</b></div>
+</aside>
 <main>
-<section class="grid" id="stats"></section>
-<section class="card"><h2>Chat masuk 7 hari terakhir</h2><div class="bars" id="bars"></div><div class="days" id="days"></div></section>
-<div class="cols">
-<section class="card"><h2>Nomor WhatsApp (cadangan khusus CS)</h2>
-<div id="numbers"></div>
-<label>Tambah nomor (format 628xxxxxxxxxx)</label>
-<input id="newPhone" placeholder="6281234567890">
-<label>Label</label><input id="newLabel" placeholder="CS Palugada 1">
-<button onclick="addNumber()">Tambah &amp; nyalakan</button>
-<p class="muted">Setelah ditambah, scan QR atau masukkan kode pairing dari WhatsApp nomor itu: Perangkat Tertaut. Jangan pakai nomor utama toko.</p>
+
+<section class="page on" id="page-dashboard">
+<div class="top"><div><h1>Dashboard</h1><p>Ringkasan performa CS Palugada</p></div>
+<button class="btn ghost" onclick="cekUpdate()">Cek pembaruan</button></div>
+<div class="kpis" id="stats"></div>
+<div class="card"><h2>Chat masuk 7 hari terakhir</h2><div class="sub">Semua nomor CS</div>
+<div class="bars" id="bars"></div><div class="days" id="days"></div></div>
+<div class="card"><h2>Closingan terbaru</h2><div class="sub">Lima pesanan terakhir yang tercatat</div>
+<div id="closingMini"></div></div>
 </section>
-<section class="card"><h2>Pengaturan AI</h2><div id="settingsForm"></div>
-<button onclick="saveSettings()">Simpan pengaturan</button>
-<p class="muted" id="saveMsg"></p></section>
-</div>
-<div class="cols">
-<section class="card"><h2>Closingan (pesanan tercatat)</h2>
-<p class="muted">Semua order yang closing tercatat di sini dan tersimpan di laptop, jadi tetap aman walau nomor WhatsApp bermasalah. Ubah statusnya sambil kamu proses.</p>
-<div id="closing"></div>
-<p><a href="/api/closing.csv"><button class="ghost" type="button">Unduh CSV closingan</button></a></p></section>
-<section class="card"><h2>Pengetahuan toko (knowledge)</h2>
-<p class="muted">Isi pertanyaan yang sering muncul beserta jawabannya. Dipakai Mode Aturan (dicocokkan dari kata kunci) dan Mode AI (sebagai bahan jawaban). Contoh kata kunci: bahan, material, anti karat</p>
+
+
+<section class="page" id="page-inbox">
+<div class="top"><div><h1>Inbox</h1><p>Semua percakapan dalam satu tempat. Balas sebagai admin, AI berhenti untuk chat itu sampai kamu aktifkan lagi.</p></div></div>
+<div class="inbox"><div class="threads" id="threads"></div>
+<div class="chatpane"><div id="chatPane"><p class="muted">Pilih percakapan di kiri.</p></div>
+<div class="row" style="margin-top:12px"><input id="adminText" placeholder="Balas sebagai admin…" style="flex:1">
+<button class="btn" onclick="adminSend()">Kirim</button>
+<button class="btn ghost" id="pauseBtn" onclick="togglePause()">AI: aktif</button></div></div></div>
+</section>
+
+<section class="page" id="page-tiket">
+<div class="top"><div><h1>Tiket Eskalasi</h1><p>Kasus yang diserahkan AI ke admin, terpantau sampai selesai</p></div></div>
+<div class="kanban" id="kanban"></div>
+</section>
+<section class="page" id="page-otak">
+<div class="top"><div><h1>AI Agent</h1><p>Mode, provider, pengetahuan toko, dan tes balasan</p></div></div>
+<div class="card"><h2>Mode otak</h2><div class="sub">Pilih cara bot menjawab pelanggan</div>
+<div id="settingsForm"></div>
+<button class="btn" onclick="saveSettings()">Simpan pengaturan</button>
+<p class="muted" id="saveMsg"></p></div>
+<div class="card"><h2>Pengetahuan toko</h2><div class="sub">Dipakai Mode Aturan (dicocokkan dari kata kunci) dan Mode AI (sebagai bahan jawaban)</div>
 <div id="knowledgeList"></div>
-<label>Kata kunci (pisahkan koma)</label><input id="kKata" placeholder="cth: bahan, material">
+<label>Kata kunci (pisahkan koma)</label><input id="kKata" placeholder="cth: bahan, material, anti karat">
 <label>Jawaban bot</label><input id="kJawab" placeholder="cth: Bahannya titanium, Kak. Tidak mudah karat.">
-<button onclick="addKnowledge()">Tambah pengetahuan</button></section>
-<section class="card"><h2>Percakapan terakhir</h2><div id="chats"></div></section>
-<section class="card"><h2>Order masuk</h2><div id="orders"></div>
-<h2 style="margin-top:18px">Eskalasi ke admin</h2><div id="escalations"></div></section>
+<p><button class="btn" onclick="addKnowledge()">Tambah pengetahuan</button></p></div>
+</section>
+
+<section class="page" id="page-closing">
+<div class="top"><div><h1>Closingan</h1><p>Semua pesanan tercatat di perangkat ini, aman walau nomor WhatsApp bermasalah</p></div>
+<a href="/api/closing.csv"><button class="btn ghost" type="button">Unduh CSV</button></a></div>
+<div class="card"><div id="closing"></div></div>
+</section>
+
+<section class="page" id="page-percakapan">
+<div class="top"><div><h1>Percakapan</h1><p>Chat terakhir dan eskalasi ke admin</p></div></div>
+<div class="cols">
+<div class="card"><h2>Percakapan terakhir</h2><div class="sub">Pesan masuk dan balasan bot</div><div id="chats"></div></div>
+<div class="card"><h2>Eskalasi ke admin</h2><div class="sub">Pertanyaan yang bot serahkan ke admin</div><div id="escalations"></div></div>
 </div>
-</main><footer>CS Palugada · bot berjalan di perangkat ini · data closingan tersimpan lokal</footer>
+</section>
+
+<section class="page" id="page-nomor">
+<div class="top"><div><h1>Nomor WhatsApp</h1><p>Nomor cadangan khusus CS, jangan pakai nomor utama toko</p></div></div>
+<div class="cols">
+<div class="card"><h2>Nomor terhubung</h2><div class="sub">Status tiap nomor bot</div><div id="numbers"></div></div>
+<div class="card"><h2>Tambah nomor</h2><div class="sub">Setelah ditambah, scan QR atau masukkan kode pairing dari WhatsApp nomor itu: Perangkat Tertaut</div>
+<label>Nomor (format 628xxxxxxxxxx)</label><input id="newPhone" placeholder="6281234567890">
+<label>Label</label><input id="newLabel" placeholder="CS Palugada 1">
+<p><button class="btn" onclick="addNumber()">Tambah &amp; nyalakan</button></p></div>
+</div>
+</section>
+
+</main>
 <script>
 const token=new URLSearchParams(location.search).get('token')||'';
 const H={'Content-Type':'application/json','x-dashboard-token':token};
@@ -96,30 +168,36 @@ const api=(p,o)=>fetch(p,{headers:H,...o}).then(r=>r.json());
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const FIELDS=[['shopName','Nama toko'],['productName','Produk pilot'],['price','Harga (Rp)'],['authenticity','Keterangan keaslian'],['origin','Kirim dari'],['expeditions','Ekspedisi'],['payment','Pembayaran'],['adminNumber','Nomor admin notifikasi (628...)'],['greeting','Sapaan pembuka (kosong = otomatis)'],['extraRules','Aturan tambahan untuk AI']];
 let settings={};
+document.querySelectorAll('#nav a').forEach(a=>a.onclick=()=>{
+  document.querySelectorAll('#nav a').forEach(x=>x.classList.toggle('on',x===a));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='page-'+a.dataset.page));
+});
 async function cekUpdate(){
-  const r = await api('/api/update', { method: 'POST' });
-  alert(r.updated ? 'Pembaruan ' + r.version + ' terpasang. Bot restart sendiri, tunggu 10 detik lalu refresh halaman ini.'
-    : r.ok ? 'Sudah versi terbaru (' + r.version + ').' : 'Gagal: ' + (r.error || 'tidak diketahui'));
+  const r=await api('/api/update',{method:'POST'});
+  alert(r.updated?'Pembaruan '+r.version+' terpasang. Bot restart sendiri, tunggu 10 detik lalu refresh halaman ini.'
+    :r.ok?'Sudah versi terbaru ('+r.version+').':'Gagal: '+(r.error||'tidak diketahui'));
 }
 async function load(){
- const [status,m,chats,orders,escList]=await Promise.all([api('/api/status'),api('/api/metrics'),api('/api/chats'),api('/api/orders'),api('/api/escalations')]);
+ const [status,m,chats,escList]=await Promise.all([api('/api/status'),api('/api/metrics'),api('/api/chats'),api('/api/escalations')]);
  settings=status.settings;
- document.getElementById('modeInfo').textContent='Mode otak: '+(settings.brainMode==='llm'?(status.llmReady?'Model AI ('+settings.llmProvider+')':'Model AI dipilih, API key belum ada'):'Aturan (gratis)');
- const stats=[['Chat hari ini',m.chatsToday],['Total chat',m.totalChats],['Order hari ini',m.ordersToday],['Total order',m.totalOrders],['Pelanggan unik',m.customers],['Konversi %',m.conversion],['Eskalasi',m.escalations]];
- document.getElementById('stats').innerHTML=stats.map(s=>`<div class="card stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('');
+ document.getElementById('modeInfo').textContent=settings.brainMode==='llm'
+   ?(status.llmReady?'AI · '+settings.llmProvider:'AI dipilih, API key belum ada'):'Aturan (gratis)';
+ const stats=[['Chat hari ini',m.chatsToday,''],['Order hari ini',m.ordersToday,'Konversi '+m.conversion+'%'],
+   ['Total chat',m.totalChats,''],['Pelanggan unik',m.customers,''],['Total order',m.totalOrders,''],['Eskalasi',m.escalations,'Perlu admin']];
+ document.getElementById('stats').innerHTML=stats.map(s=>`<div class="kpi"><span>${s[0]}</span><b>${s[1]}</b>${s[2]?`<em>${s[2]}</em>`:''}</div>`).join('');
  const max=Math.max(1,...m.days.map(d=>d.chats));
  document.getElementById('bars').innerHTML=m.days.map(d=>`<div class="bar" style="height:${Math.max(3,d.chats/max*100)}%"><i>${d.chats}</i></div>`).join('');
  document.getElementById('days').innerHTML=m.days.map(d=>`<span>${d.date.slice(5)}</span>`).join('');
  document.getElementById('numbers').innerHTML=status.numbers.length?status.numbers.map(n=>`
-  <div class="num"><div class="row"><b>${esc(n.label||n.phone)}</b><span class="badge ${n.status}">${n.status}</span></div>
+  <div class="num"><div class="row" style="justify-content:space-between"><b>${esc(n.label||n.phone)}</b><span class="badge ${n.status}">${n.status}</span></div>
   <div class="muted">${esc(n.phone)}</div>
   ${n.qrDataUrl?`<p><img class="qr" src="${n.qrDataUrl}"></p>`:''}
   ${n.pairingCode?`<p>Kode pairing: <code>${esc(n.pairingCode)}</code></p>`:''}
   <div class="row">
-   <button class="ghost" onclick="numAction('${n.phone}','start')">Nyalakan</button>
-   <button class="ghost" onclick="numAction('${n.phone}','stop')">Matikan</button>
-   <button class="danger" onclick="if(confirm('Hapus nomor ini dari dashboard?'))numAction('${n.phone}','remove')">Hapus</button>
-  </div></div>`).join(''):'<p class="muted">Belum ada nomor. Tambahkan nomor cadangan di bawah.</p>';
+   <button class="btn ghost" onclick="numAction('${n.phone}','start')">Nyalakan</button>
+   <button class="btn ghost" onclick="numAction('${n.phone}','stop')">Matikan</button>
+   <button class="btn danger" onclick="if(confirm('Hapus nomor ini dari dashboard?'))numAction('${n.phone}','remove')">Hapus</button>
+  </div></div>`).join(''):'<p class="muted">Belum ada nomor. Tambahkan nomor cadangan di samping.</p>';
  if(!document.getElementById('settingsForm').contains(document.activeElement))
  document.getElementById('settingsForm').innerHTML=
   `<div class="modes">
@@ -132,7 +210,7 @@ async function load(){
    </div>
    <div id="aiOptions" style="display:${settings.brainMode==='llm'?'block':'none'}">
    <label>Provider model AI</label><select id="f_llmProvider" onchange="saveProvider(this.value)">
-    ${[['qwen','Qwen (termurah, ±Rp0,8/pesan)'],['gemini','Gemini (±Rp10/pesan, ada free tier)'],['openrouter','OpenRouter'],['groq','Groq'],['deepseek','DeepSeek'],['openai','OpenAI']]
+    ${[['qwen','Qwen (termurah, ±Rp1/pesan)'],['gemini','Gemini (±Rp10/pesan, ada free tier)'],['openrouter','OpenRouter'],['groq','Groq'],['deepseek','DeepSeek'],['openai','OpenAI']]
       .map(([v,l])=>`<option value="${v}" ${settings.llmProvider===v?'selected':''}>${l}</option>`).join('')}</select>
    <label>Nama model (kosong = bawaan hemat)</label><input id="f_llmModel" value="${esc(settings.llmModel||'')}">
    <p class="muted">${status.llmReady?'API key terdeteksi.':'API key belum diisi di .env — selama belum ada, Mode AI otomatis jatuh ke Mode Aturan.'}</p>
@@ -142,18 +220,18 @@ async function load(){
     :`<input id="f_${k}" value="${esc(settings[k])}">`}`).join('')+
   `<label>Tes balasan mode saat ini</label>
    <div class="row"><input id="testText" placeholder="cth: hrg brp kk, bsa cod gk" style="flex:1">
-   <button class="ghost" onclick="testReply()" style="margin-top:0">Tes</button></div>
+   <button class="btn ghost" onclick="testReply()">Tes</button></div>
    <div id="testOut"></div>`;
  const tbl=(rows,cols)=>rows.length?`<table>${rows.slice(0,15).map(r=>'<tr>'+cols.map(c=>`<td>${esc(c(r))}</td>`).join('')+'</tr>').join('')}</table>`:'<p class="muted">Belum ada data.</p>';
  document.getElementById('chats').innerHTML=tbl(chats,[r=>r.at.slice(5,16).replace('T',' '),r=>r.in,r=>r.out]);
- document.getElementById('orders').innerHTML=tbl(orders,[r=>r.at.slice(5,16).replace('T',' '),r=>r.order]);
- renderClosing(); if(!document.getElementById('kKata').matches(':focus')&&!document.getElementById('kJawab').matches(':focus')) renderKnowledge();
  document.getElementById('escalations').innerHTML=tbl(escList,[r=>r.at.slice(5,16).replace('T',' '),r=>r.in]);
+ renderClosing();renderInbox();renderTickets();
+ if(!document.getElementById('kKata').matches(':focus')&&!document.getElementById('kJawab').matches(':focus'))renderKnowledge();
 }
 async function addNumber(){
  const phone=document.getElementById('newPhone').value,label=document.getElementById('newLabel').value;
  const r=await api('/api/numbers',{method:'POST',body:JSON.stringify({phone,label})});
- if(r.error)alert(r.error); load();
+ if(r.error)alert(r.error);load();
 }
 async function numAction(phone,action){await api(`/api/numbers/${phone}/${action}`,{method:'POST'});load();}
 async function saveSettings(){
@@ -163,34 +241,33 @@ async function saveSettings(){
  document.getElementById('saveMsg').textContent='Tersimpan. Berlaku untuk chat berikutnya.';
  load();
 }
-async function saveProvider(v){
-  settings.llmProvider=v;
-  await api('/api/settings',{method:'POST',body:JSON.stringify({llmProvider:v})});
-}
-async function setMode(mode){
-  settings.brainMode=mode;
-  await api('/api/settings',{method:'POST',body:JSON.stringify({brainMode:mode})});
-  load();
-}
+async function saveProvider(v){settings.llmProvider=v;await api('/api/settings',{method:'POST',body:JSON.stringify({llmProvider:v})});}
+async function setMode(mode){settings.brainMode=mode;await api('/api/settings',{method:'POST',body:JSON.stringify({brainMode:mode})});load();}
 async function testReply(){
   const text=document.getElementById('testText').value;
   const r=await api('/api/test',{method:'POST',body:JSON.stringify({text})});
   document.getElementById('testOut').innerHTML=
     `<div class="testout">${esc(r.text)}<div class="muted" style="margin-top:8px">Mode: ${esc(r.mode)}${r.provider?' · '+esc(r.provider):''}${r.escalate?' · eskalasi admin':''}${r.error?' · error AI: '+esc(r.error):''}</div></div>`;
 }
-
 async function renderClosing(){
   const list=await api('/api/closing');
   const st=['baru','diproses','terkirim','selesai','batal'];
-  document.getElementById('closing').innerHTML=list.length?'<table>'+list.map(o=>`<tr><td>${esc(o.at.slice(5,16).replace('T',' '))}</td><td>${esc(o.pelanggan)}</td><td>${esc(o.order)}</td><td><select onchange="setClosing('${o.id}',this.value)">${st.map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')+'</table>':'<p class="muted">Belum ada closingan. Order yang selesai lewat bot akan muncul di sini.</p>';
+  const row=o=>`<tr><td>${esc(o.at.slice(5,16).replace('T',' '))}</td><td>${esc(o.pelanggan)}</td><td>${esc(o.order)}</td><td><span class="tag ${o.status}">${o.status}</span></td><td><select onchange="setClosing('${o.id}',this.value)">${st.map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`;
+  document.getElementById('closing').innerHTML=list.length?'<table>'+list.map(row).join('')+'</table>'
+    :'<p class="muted">Belum ada closingan. Order yang selesai lewat bot akan muncul di sini.</p>';
+  document.getElementById('closingMini').innerHTML=list.length?'<table>'+list.slice(0,5).map(o=>
+    `<tr><td>${esc(o.at.slice(5,16).replace('T',' '))}</td><td>${esc(o.order)}</td><td><span class="tag ${o.status}">${o.status}</span></td></tr>`).join('')+'</table>'
+    :'<p class="muted">Belum ada closingan.</p>';
 }
-async function setClosing(id,status){await api('/api/closing/'+id+'/status',{method:'POST',body:JSON.stringify({status})});}
+async function setClosing(id,status){await api('/api/closing/'+id+'/status',{method:'POST',body:JSON.stringify({status})});renderClosing();}
 function renderKnowledge(){
   const list=settings.knowledge||[];
-  document.getElementById('knowledgeList').innerHTML=list.length?'<table>'+list.map((k,i)=>`<tr><td><b>${esc(k.kata)}</b></td><td>${esc(k.jawab)}</td><td><button class="danger" onclick="delKnowledge(${i})">Hapus</button></td></tr>`).join('')+'</table>':'<p class="muted">Belum ada pengetahuan. Tambahkan di bawah.</p>';
+  document.getElementById('knowledgeList').innerHTML=list.length?list.map((k,i)=>
+    `<div class="kn"><div><b>${esc(k.kata)}</b><br><span class="muted">${esc(k.jawab)}</span></div><button class="btn danger" onclick="delKnowledge(${i})">Hapus</button></div>`).join('')
+    :'<p class="muted">Belum ada pengetahuan. Tambahkan di bawah.</p>';
 }
 async function addKnowledge(){
-  const kata=document.getElementById('kKata').value.trim(), jawab=document.getElementById('kJawab').value.trim();
+  const kata=document.getElementById('kKata').value.trim(),jawab=document.getElementById('kJawab').value.trim();
   if(!kata||!jawab)return alert('Isi kata kunci dan jawabannya dulu.');
   settings.knowledge=[...(settings.knowledge||[]),{kata,jawab}];
   await api('/api/settings',{method:'POST',body:JSON.stringify({knowledge:settings.knowledge})});
@@ -203,5 +280,50 @@ async function delKnowledge(i){
   renderKnowledge();
 }
 
-load(); setInterval(load,15000);
+let inboxData=[],activeJid=null;
+async function renderInbox(){
+  inboxData=await api('/api/inbox');
+  document.getElementById('threads').innerHTML=inboxData.length?inboxData.map(t=>
+   `<div class="thread ${t.jid===activeJid?'on':''}" onclick="openThread('${t.jid}')"><b>${esc(t.pelanggan)}</b>${t.paused?' <span class="tag diproses">admin</span>':''}<span>${esc(t.last?.text||'')}</span></div>`).join('')
+   :'<p class="muted" style="padding:12px">Belum ada percakapan.</p>';
+  if(activeJid)openThread(activeJid,true);
+}
+function openThread(jid,keep){
+  activeJid=jid;
+  const t=inboxData.find(x=>x.jid===jid);if(!t)return;
+  document.querySelectorAll('.thread').forEach((el,i)=>el.classList.toggle('on',inboxData[i]?.jid===jid));
+  document.getElementById('chatPane').innerHTML=t.messages.filter(m=>m.text).map(m=>
+   `<div class="bubble ${m.from==='pelanggan'?'in':'out'}">${esc(m.text)}<small>${m.from==='pelanggan'?'Pelanggan':m.from==='admin'?'Admin':'AI'} · ${esc(m.at.slice(5,16).replace('T',' '))}</small></div>`).join('');
+  document.getElementById('pauseBtn').textContent=t.paused?'AI: berhenti (klik aktifkan)':'AI: aktif (klik hentikan)';
+}
+async function adminSend(){
+  const text=document.getElementById('adminText').value.trim();
+  const t=inboxData.find(x=>x.jid===activeJid);
+  if(!t||!text)return alert('Pilih percakapan dan isi balasannya dulu.');
+  const r=await api('/api/inbox/reply',{method:'POST',body:JSON.stringify({phone:t.phone,jid:t.jid,text})});
+  if(r.error)return alert('Gagal: '+r.error);
+  document.getElementById('adminText').value='';renderInbox();
+}
+async function togglePause(){
+  const t=inboxData.find(x=>x.jid===activeJid);if(!t)return;
+  await api('/api/inbox/pause',{method:'POST',body:JSON.stringify({jid:t.jid,on:!t.paused})});
+  renderInbox();
+}
+async function renderTickets(){
+  const list=await api('/api/tickets');
+  const cols=[['baru','Baru'],['dikerjakan','Dikerjakan'],['selesai','Selesai']];
+  document.getElementById('kanban').innerHTML=cols.map(([st,label])=>
+   `<div class="col"><h3>${label} (${list.filter(t=>t.status===st).length})</h3>`+
+   (list.filter(t=>t.status===st).map(t=>
+    `<div class="tiket"><b>${esc(t.pesan)}</b><span>${esc(t.pelanggan)} · ${esc(t.at.slice(5,16).replace('T',' '))}</span>
+     <div class="row" style="margin-top:8px">${cols.filter(([s])=>s!==st).map(([s,l])=>
+      `<button class="btn ghost" onclick="moveTicket('${t.id}','${s}')">${l}</button>`).join('')}</div></div>`).join('')
+    ||'<p class="muted">Kosong.</p>')+'</div>').join('');
+}
+async function moveTicket(id,status){
+  await api('/api/tickets/'+id+'/status',{method:'POST',body:JSON.stringify({status})});
+  renderTickets();
+}
+
+load();setInterval(load,15000);
 </script></body></html>
