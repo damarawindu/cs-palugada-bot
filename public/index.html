@@ -3,39 +3,60 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dashboard CS Palugada</title>
 <style>
-:root{--bg:#0b141a;--card:#111b21;--card2:#1f2c34;--text:#e9edef;--muted:#8696a0;--green:#00a884;--red:#f15c6d;--amber:#ffb020}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text)}
-header{padding:16px 20px;background:var(--card);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-h1{font-size:19px;margin:0}h2{font-size:15px;margin:0 0 12px}
-main{padding:16px;display:grid;gap:16px;max-width:1200px;margin:auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--card2);border-radius:14px;padding:16px}
-.stat b{font-size:28px;display:block}.stat span{color:var(--muted);font-size:13px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
-label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-input,select,textarea{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--card2);background:var(--bg);color:var(--text);font-size:14px}
-button{padding:9px 14px;border:none;border-radius:999px;background:var(--green);color:#06251d;font-weight:700;cursor:pointer;margin-top:12px}
-button.ghost{background:var(--card2);color:var(--text)}button.danger{background:var(--red);color:#2b060b}
+:root{--bg:#0a1014;--card:#111c22;--card2:#1c2b33;--line:#22343e;--text:#e9edef;--muted:#8fa3ad;--green:#00c896;--green2:#00a884;--red:#f15c6d;--amber:#ffb020;--blue:#53bdeb}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:radial-gradient(1200px 500px at 80% -10%,rgba(0,200,150,.12),transparent),var(--bg);color:var(--text);line-height:1.5}
+header{position:sticky;top:0;z-index:10;padding:14px 22px;background:rgba(13,22,28,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--green),#007a63);display:grid;place-items:center;font-weight:800;color:#04241c;font-size:19px;box-shadow:0 4px 14px rgba(0,200,150,.35)}
+h1{font-size:18px;margin:0;letter-spacing:.2px}
+.sub{font-size:12px;color:var(--muted)}
+.head-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pill{font-size:12px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted)}
+.pill b{color:var(--green)}
+main{padding:20px;display:grid;gap:16px;max-width:1240px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:linear-gradient(180deg,#122029,#0f1a20);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.card h2{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:8px;height:8px;border-radius:3px;background:var(--green)}
+.stat{position:relative;overflow:hidden}
+.stat::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--green),transparent)}
+.stat b{font-size:30px;display:block;line-height:1.1}
+.stat span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px;text-transform:uppercase;letter-spacing:.5px}
+input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0b141a;color:var(--text);font-size:14px;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green)}
+button{padding:10px 16px;border:none;border-radius:999px;background:linear-gradient(135deg,var(--green),var(--green2));color:#04241c;font-weight:700;cursor:pointer;margin-top:14px;transition:transform .1s,filter .15s}
+button:hover{filter:brightness(1.08)}button:active{transform:scale(.98)}
+button.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+button.danger{background:rgba(241,92,109,.15);color:var(--red);border:1px solid rgba(241,92,109,.4)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.num{border:1px solid var(--card2);border-radius:12px;padding:12px;margin-bottom:10px}
-.badge{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--card2)}
+.num{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;background:#0d171d}
+.badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--card2);text-transform:uppercase;letter-spacing:.5px}
 .online{color:var(--green)}.waiting_scan,.connecting,.reconnecting{color:var(--amber)}.stopped,.logged_out{color:var(--red)}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 6px;border-bottom:1px solid var(--card2);text-align:left;vertical-align:top}
-.muted{color:var(--muted);font-size:13px}.bars{display:flex;gap:8px;align-items:flex-end;height:120px;margin-top:8px}
-.bar{flex:1;background:var(--green);border-radius:6px 6px 0 0;min-height:3px;position:relative}
-.bar i{position:absolute;top:-18px;left:0;right:0;text-align:center;font-style:normal;font-size:12px}
-.days{display:flex;gap:8px}.days span{flex:1;text-align:center;font-size:11px;color:var(--muted)}
-img.qr{width:220px;height:220px;background:#fff;padding:8px;border-radius:12px}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
-.mode{border:2px solid var(--card2);border-radius:14px;padding:14px;cursor:pointer;background:var(--bg)}
-.mode.active{border-color:var(--green);background:rgba(0,168,132,.12)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:none}
+.muted{color:var(--muted);font-size:13px}
+.bars{display:flex;gap:10px;align-items:flex-end;height:130px;margin-top:26px}
+.bar{flex:1;background:linear-gradient(180deg,var(--green),#007a63);border-radius:8px 8px 0 0;min-height:4px;position:relative}
+.bar i{position:absolute;top:-20px;left:0;right:0;text-align:center;font-style:normal;font-size:12px;color:var(--muted)}
+.days{display:flex;gap:10px;margin-top:6px}.days span{flex:1;text-align:center;font-size:11px;color:var(--muted)}
+img.qr{width:220px;height:220px;background:#fff;padding:8px;border-radius:14px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}
+.mode{border:2px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;background:#0b141a;transition:border-color .15s,background .15s}
+.mode:hover{border-color:#2e4754}
+.mode.active{border-color:var(--green);background:rgba(0,200,150,.1)}
 .mode b{font-size:16px;display:block;margin-bottom:4px}
 .mode span{color:var(--muted);font-size:13px;line-height:1.45;display:block}
 .mode .cost{color:var(--green);font-weight:700;margin-top:8px}
-.testout{background:var(--bg);border:1px solid var(--card2);border-radius:12px;padding:12px;margin-top:10px;white-space:pre-wrap;font-size:14px}
+.testout{background:#0b141a;border:1px solid var(--line);border-left:3px solid var(--green);border-radius:12px;padding:12px;margin-top:10px;white-space:pre-wrap;font-size:14px}
 code{background:var(--card2);padding:2px 7px;border-radius:6px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 0 24px}
+@media(max-width:640px){.modes{grid-template-columns:1fr}main{padding:12px}}
 </style></head><body>
-<header><h1>Dashboard CS Palugada</h1><span class="muted"><span id="modeInfo">memuat…</span> · <button class="ghost" style="margin:0" onclick="cekUpdate()">Cek pembaruan</button></span></header>
+<header><div class="brand"><div class="logo">P</div><div><h1>CS Palugada</h1><div class="sub">Dashboard customer service AI</div></div></div><div class="head-actions"><span class="pill" id="modeInfo">memuat…</span><button class="ghost" style="margin:0" onclick="cekUpdate()">Cek pembaruan</button></div></header>
 <main>
 <section class="grid" id="stats"></section>
 <section class="card"><h2>Chat masuk 7 hari terakhir</h2><div class="bars" id="bars"></div><div class="days" id="days"></div></section>
@@ -67,7 +88,7 @@ code{background:var(--card2);padding:2px 7px;border-radius:6px}
 <section class="card"><h2>Order masuk</h2><div id="orders"></div>
 <h2 style="margin-top:18px">Eskalasi ke admin</h2><div id="escalations"></div></section>
 </div>
-</main>
+</main><footer>CS Palugada · bot berjalan di perangkat ini · data closingan tersimpan lokal</footer>
 <script>
 const token=new URLSearchParams(location.search).get('token')||'';
 const H={'Content-Type':'application/json','x-dashboard-token':token};
@@ -107,11 +128,11 @@ async function load(){
        <span class="cost">Gratis, Rp0/pesan</span></div>
      <div class="mode ${settings.brainMode==='llm'?'active':''}" onclick="setMode('llm')">
        <b>Mode AI</b><span>Model AI yang menjawab, jauh lebih luwes memahami bahasa pelanggan dan konteks percakapan.</span>
-       <span class="cost">±Rp0,8–2,5/pesan (tergantung provider)</span></div>
+       <span class="cost">±Rp1–10/pesan (tergantung provider)</span></div>
    </div>
    <div id="aiOptions" style="display:${settings.brainMode==='llm'?'block':'none'}">
    <label>Provider model AI</label><select id="f_llmProvider" onchange="saveProvider(this.value)">
-    ${[['qwen','Qwen (termurah, ±Rp0,8/pesan)'],['gemini','Gemini (±Rp2,5/pesan, ada free tier)'],['openrouter','OpenRouter'],['groq','Groq'],['deepseek','DeepSeek'],['openai','OpenAI']]
+    ${[['qwen','Qwen (termurah, ±Rp0,8/pesan)'],['gemini','Gemini (±Rp10/pesan, ada free tier)'],['openrouter','OpenRouter'],['groq','Groq'],['deepseek','DeepSeek'],['openai','OpenAI']]
       .map(([v,l])=>`<option value="${v}" ${settings.llmProvider===v?'selected':''}>${l}</option>`).join('')}</select>
    <label>Nama model (kosong = bawaan hemat)</label><input id="f_llmModel" value="${esc(settings.llmModel||'')}">
    <p class="muted">${status.llmReady?'API key terdeteksi.':'API key belum diisi di .env — selama belum ada, Mode AI otomatis jatuh ke Mode Aturan.'}</p>
