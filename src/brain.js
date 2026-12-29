@@ -176,7 +176,7 @@ function ruleReply(raw, state, S) {
   if (has(toks,'foto')||has(toks,'realpict')||has(toks,'gambar')) {
     const p = (S.products || []).find((x) => x.foto) ||
       (S.products || [])[0];
-    if (p && p.foto) return out(`Ini foto ${p.nama}nya, Kak.`, { image: p.foto });
+    if (p && (p.fotos?.length || p.foto)) return out(`Ini foto ${p.nama}nya, Kak.`, { images: p.fotos?.length ? p.fotos : [p.foto] });
     return out(`Sebentar ya Kak, fotonya aku mintakan ke admin dulu.`, { escalate: true });
   }
   if (has(toks,'model'))

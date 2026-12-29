@@ -84,12 +84,12 @@ function createServer() {
         const m2 = String(b.dataUrl || '').match(/^data:image\/(jpeg|png|webp);base64,(.+)$/);
         if (!m2) throw new Error('Foto harus JPG/PNG/WebP');
         const slug = String(b.nama || 'produk').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
-        const file = slug + '.' + (m2[1] === 'jpeg' ? 'jpg' : m2[1]);
+        const file = slug + '-' + Date.now() + '.' + (m2[1] === 'jpeg' ? 'jpg' : m2[1]);
         const dir = path.join(settings.DATA, 'photos');
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, file), Buffer.from(m2[2], 'base64'));
         const S = settings.load();
-        S.products = (S.products || []).map((x) => x.nama === b.nama ? { ...x, foto: file } : x);
+        S.products = (S.products || []).map((x) => x.nama === b.nama ? { ...x, foto: file, fotos: [...(x.fotos || (x.foto ? [x.foto] : [])), file].slice(-6) } : x);
         settings.save({ products: S.products });
         return send(res, 200, { ok: true, foto: file });
       }

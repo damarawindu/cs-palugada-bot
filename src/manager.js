@@ -245,11 +245,18 @@ async function startNumber(phone) {
       s.history.push({ from: 'bot', text: reply.text });
       await sock.sendPresenceUpdate('composing', jid).catch(() => {});
       await sleep(1200 + Math.random() * 1800);
-      if (reply.image) {
-        const fp = path.join(DATA, 'photos', path.basename(reply.image));
-        if (fs.existsSync(fp))
-          await sock.sendMessage(jid, { image: fs.readFileSync(fp), caption: reply.text }).catch(() => {});
-        else await sock.sendMessage(jid, { text: reply.text }).catch(() => {});
+      const fotos = reply.images || (reply.image ? [reply.image] : []);
+      if (fotos.length) {
+        let terkirim = 0;
+        for (const f of fotos.slice(0, 4)) {
+          const fp = path.join(DATA, 'photos', path.basename(f));
+          if (!fs.existsSync(fp)) continue;
+          await sock.sendMessage(jid, { image: fs.readFileSync(fp),
+            caption: terkirim === 0 ? reply.text : '' }).catch(() => {});
+          terkirim++;
+          await sleep(600);
+        }
+        if (!terkirim) await sock.sendMessage(jid, { text: reply.text }).catch(() => {});
       } else await sock.sendMessage(jid, { text: reply.text }).catch(() => {});
       log('chats.jsonl', { phone, jid, in: text, out: reply.text });
       const admin = String(S.adminNumber || '').replace(/\D/g, '');

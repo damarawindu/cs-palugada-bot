@@ -478,7 +478,7 @@ function renderProducts(){
   document.getElementById('productList').innerHTML=list.length?'<table>'+list.map((p,i)=>
    `<tr><td><b>${esc(p.nama)}</b>${i===0?' <span class="tag baru">utama</span>':''}<br><span class="muted">${esc(p.keterangan||'')}</span></td>
     <td>Rp${Number(p.harga).toLocaleString('id-ID')}<br><span class="muted">${p.berat||300} gram</span></td><td>${p.stok!==''&&p.stok!=null?'Stok '+esc(p.stok):''}</td>
-    <td><label class="btn ghost" style="cursor:pointer">${p.foto?'Ganti foto':'Tambah foto'}<input type="file" accept="image/*" style="display:none" onchange="uploadPhoto('${esc(p.nama)}',this)"></label>
+    <td><label class="btn ghost" style="cursor:pointer">${(p.fotos?.length||p.foto)?'Tambah foto ('+(p.fotos?.length||1)+')':'Tambah foto'}<input type="file" accept="image/*" style="display:none" onchange="uploadPhoto('${esc(p.nama)}',this)"></label>
     <button class="btn ghost" onclick="editProduct(${i})">Edit</button>
     <button class="btn danger" onclick="delProduct(${i})">Hapus</button></td></tr>`).join('')+'</table>'
    :'<p class="muted">Belum ada produk. Tambahkan di bawah, misalnya kalung pilotmu.</p>';
