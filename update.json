@@ -1,6 +1,6 @@
 {
-  "version": "2.7.3",
+  "version": "2.7.5",
   "files": {
-    "src/ongkir.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/ongkir.js"
+    "src/manager.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/manager.js"
   }
 }

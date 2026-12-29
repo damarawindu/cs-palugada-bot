@@ -228,13 +228,24 @@ async function startNumber(phone) {
         continue;
       }
       let reply = null;
-      const ongkirMatch = text.toLowerCase().match(/ongk(?:ir|r)[^a-z]*ke\s+([a-z ]{3,30})/) ||
-        text.toLowerCase().match(/kirim ke\s+([a-z ]{3,30})/);
+      const ongkirMatch = text.toLowerCase().match(/ongk(?:ir|r)[^a-z]*ke\s+([a-z ]{3,40})/) ||
+        text.toLowerCase().match(/kirim ke\s+([a-z ]{3,40})/) ||
+        (s.awaitKecamatan ? [null, s.awaitKecamatan + ' ' + text.toLowerCase()] : null);
       if (ongkirMatch && (process.env.RAJAONGKIR_API_KEY || process.env.AGENWEBSITE_API_KEY)) {
+        const tujuan = ongkirMatch[1].replace(/\b(kak|berapa|brp|ya|dong)\b/g, '').trim();
         try {
-          const t = await cekOngkir({ ...S, weightGram: (S.products||[])[0]?.berat || S.weightGram }, ongkirMatch[1].replace(/\b(kak|berapa|brp|ya|dong)\b/g, '').trim());
-          if (t) reply = { text: t };
-        } catch (e) { /* jatuh ke otak biasa */ }
+          const t = await cekOngkir({ ...S, weightGram: (S.products||[])[0]?.berat || S.weightGram }, tujuan);
+          if (t) { reply = { text: t }; s.awaitKecamatan = null; }
+        } catch (e) { console.error('Cek ongkir gagal:', e.message); }
+        if (!reply && !s.awaitKecamatan) {
+          // Tujuan terlalu umum (kabupaten/kota): tanya kecamatannya,
+          // jawaban pelanggan berikutnya langsung dicek ongkirnya.
+          s.awaitKecamatan = tujuan.replace(/\b(kec|kecamatan|kab|kabupaten|kota)\b/g, '').trim();
+          reply = { text: `Kecamatannya apa, Kak? Biar ongkir SPX ke ${s.awaitKecamatan} aku cekkan yang pas.` };
+        } else if (!reply) {
+          s.awaitKecamatan = null;
+          reply = { text: 'Sebentar ya Kak, ongkir ke kecamatan itu aku cekkan ke admin dulu biar tidak salah. Totalnya dikonfirmasi sebelum kirim.' };
+        }
       }
       if (!reply) try {
         reply = S.brainMode === 'llm'
