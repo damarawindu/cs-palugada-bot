@@ -60,8 +60,21 @@ Kalau ringkasan order sudah dikonfirmasi pelanggan, akhiri dengan
 baris [ORDER] diikuti ringkasan satu baris (dihapus sistem juga).${S.extraRules ? '\n\nATURAN TAMBAHAN TOKO:\n' + S.extraRules : ''}${(S.products||[]).length ? '\n\nDAFTAR PRODUK:\n' + S.products.map(p=>'- '+p.nama+' Rp'+Number(p.harga).toLocaleString('id-ID')+(p.keterangan?' — '+p.keterangan:'')+(p.stok!==''&&p.stok!=null?' (stok '+p.stok+')':'')).join('\n') : ''}${(S.knowledge||[]).length ? '\n\nPENGETAHUAN TOKO (jawab sesuai ini):\n' + S.knowledge.map(k=>'- '+k.kata+': '+k.jawab).join('\n') : ''}`; }
 
 function rp(n){return 'Rp'+Number(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
-const DICT = {brp:'berapa',hrg:'harga',ongkr:'ongkir',bsa:'bisa',bs:'bisa',gk:'tidak',ga:'tidak',gak:'tidak',nggak:'tidak',kk:'kak',ka:'kak',gan:'kak',sis:'kak',redi:'ready',kalong:'kalung',klng:'kalung',tf:'transfer',almt:'alamat',ordr:'order',psn:'pesan',bli:'beli',mhal:'mahal',rifund:'refund',krm:'kirim',sampe:'sampai',mw:'mau',pengen:'mau',bwt:'buat',yg:'yang',ori:'original',brg:'barang',ad:'ada',min:'kak',klo:'kalau',sopi:'shopee',tokped:'tokopedia'};
+const DICT = {brp:'berapa',hrg:'harga',ongkr:'ongkir',bsa:'bisa',bs:'bisa',gk:'tidak',ga:'tidak',gak:'tidak',nggak:'tidak',kk:'kak',ka:'kak',gan:'kak',sis:'kak',redi:'ready',kalong:'kalung',klng:'kalung',tf:'transfer',almt:'alamat',ordr:'order',psn:'pesan',bli:'beli',mhal:'mahal',rifund:'refund',krm:'kirim',sampe:'sampai',mw:'mau',pengen:'mau',bwt:'buat',yg:'yang',ori:'original',brg:'barang',ad:'ada',min:'kak',klo:'kalau',sopi:'shopee',tokped:'tokopedia',manfat:'manfaat',khasiatnya:'khasiat',pke:'pakai',pake:'pakai',fto:'foto',gmn:'bagaimana',gimana:'bagaimana',berpa:'berapa',kemirinya:'kemiri',rambutnya:'rambut',rontoknya:'rontok',botaknya:'botak'};
 
+function mirip(a, b) {
+  // singkatan tanpa vokal: mnft=manfaat, khst=khasiat, grns=garansi
+  const rangka = (w) => w.replace(/[aiueo]/g, '');
+  if (a.length >= 3 && rangka(a) === rangka(b)) return true;
+  if (Math.abs(a.length - b.length) > 2) return false;
+  let beda = 0, i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++beda > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return beda + (a.length - i) + (b.length - j) <= (b.length >= 7 ? 2 : 1);
+}
 function norm(raw) {
   return raw.toLowerCase().replace(/[^a-z0-9\s.]/g, ' ').split(/\s+/).filter(Boolean).map((w) => {
     w = w.replace(/(.)\1{2,}/g, '$1');
@@ -104,7 +117,9 @@ function ruleReply(raw, state, S) {
   if (state.step === 'chat') {
   for (const k of (S.knowledge || [])) {
     const keys = String(k.kata || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
-    if (keys.some((key) => t.includes(key))) return out(k.jawab);
+    const cocok = keys.some((key) => t.includes(key) ||
+      (!key.includes(' ') && key.length >= 4 && toks.some((w) => mirip(w, key))));
+    if (cocok) return out(k.jawab);
   }
   }
   if (state.step === 'name') { state.buyerName = raw; state.step = 'address';
@@ -170,7 +185,7 @@ function ruleReply(raw, state, S) {
   if (has(toks,'transfer')||has(toks,'bayar'))
     return out(`Pembayarannya bisa ${S.payment}, Kak.`);
   if (has(toks,'harga')||has(toks,'berapa'))
-    return out(`${PROD}nya ${P}, Kak, semua model sama harganya.`);
+    return out(`${PROD}nya ${P}, Kak.`);
   if (has(toks,'ready')||has(toks,'stok')||has(toks,'ada'))
     return out(`Ready, Kak.`);
   if (has(toks,'foto')||has(toks,'realpict')||has(toks,'gambar')) {
