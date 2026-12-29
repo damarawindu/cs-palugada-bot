@@ -479,6 +479,7 @@ function renderProducts(){
    `<tr><td><b>${esc(p.nama)}</b>${i===0?' <span class="tag baru">utama</span>':''}<br><span class="muted">${esc(p.keterangan||'')}</span></td>
     <td>Rp${Number(p.harga).toLocaleString('id-ID')}<br><span class="muted">${p.berat||300} gram</span></td><td>${p.stok!==''&&p.stok!=null?'Stok '+esc(p.stok):''}</td>
     <td><label class="btn ghost" style="cursor:pointer">${p.foto?'Ganti foto':'Tambah foto'}<input type="file" accept="image/*" style="display:none" onchange="uploadPhoto('${esc(p.nama)}',this)"></label>
+    <button class="btn ghost" onclick="editProduct(${i})">Edit</button>
     <button class="btn danger" onclick="delProduct(${i})">Hapus</button></td></tr>`).join('')+'</table>'
    :'<p class="muted">Belum ada produk. Tambahkan di bawah, misalnya kalung pilotmu.</p>';
 }
@@ -507,6 +508,17 @@ async function uploadPhoto(nama,input){
   alert('Foto '+nama+' tersimpan. Bot akan mengirimnya saat pelanggan minta foto.');
   load();
 }
+async function editProduct(i){
+  const p=settings.products[i];
+  const nama=prompt('Nama produk',p.nama); if(nama===null)return;
+  const harga=prompt('Harga (Rp)',p.harga); if(harga===null)return;
+  const berat=prompt('Berat paket (gram)',p.berat||1000); if(berat===null)return;
+  const keterangan=prompt('Keterangan',p.keterangan||''); if(keterangan===null)return;
+  const stok=prompt('Stok (kosongkan bila tidak ditampilkan)',p.stok||''); if(stok===null)return;
+  settings.products[i]={...p,nama:nama.trim()||p.nama,harga:Number(harga)||p.harga,
+    berat:Number(berat)||p.berat||1000,keterangan,stok};
+  saveProducts();
+}
 async function delProduct(i){
   settings.products=(settings.products||[]).filter((_,x)=>x!==i);
   saveProducts();
@@ -516,8 +528,7 @@ async function delProduct(i){
 async function presetKemiri(){
   if(!confirm('Pasang preset Minyak Kemiri Bakar? Produk dan knowledge kemiri akan ditambahkan, sapaan dan asal kirim diganti.'))return;
   const produk=[
-    {nama:'Minyak Kemiri Bakar Beli 1 Gratis 1',harga:69000,keterangan:'2 botol x 60 ml, 100% bahan alami',stok:'',berat:250},
-    {nama:'Minyak Kemiri Bakar 4 Botol',harga:99000,keterangan:'4 botol x 60 ml, lebih hemat',stok:'',berat:450}];
+    {nama:'Minyak Kemiri Bakar',harga:69000,keterangan:'60 ml/botol, 100% bahan alami. Promo: beli 1 gratis 1 Rp69.000, 4 botol Rp99.000',stok:'',berat:1000}];
   const namaProduk=produk[0].nama;
   const knowledge=[
     {kata:'manfaat, khasiat, fungsi, buat apa',jawab:'Minyak Kemiri Bakar Asli diformulasikan untuk membantu mempercepat pertumbuhan rambut, mengatasi kerontokan & kebotakan, menebalkan rambut secara alami, menghitamkan & melembabkan rambut, dan menjaga kulit kepala tetap sehat. 100% bahan alami, Kak.',produk:namaProduk},
@@ -526,6 +537,7 @@ async function presetKemiri(){
     {kata:'uban, hitam',jawab:'Bisa membantu menghitamkan rambut dan mengatasi uban, Kak, sekaligus melembabkan.',produk:namaProduk},
     {kata:'tipis, botak, rontok',jawab:'Produk ini memang untuk membantu mengatasi rambut tipis, kerontokan, dan kebotakan, Kak. Membantu menebalkan rambut secara alami.',produk:namaProduk},
     {kata:'aman, efek samping, alami, hamil, menyusui, anak',jawab:'100% bahan alami, aman tanpa efek samping, Kak. Aman juga untuk ibu hamil, menyusui, dan anak-anak.',produk:namaProduk},
+    {kata:'promo, gratis, paket, 4 botol, beli berapa',jawab:'Lagi promo, Kak: beli 1 gratis 1 (dapat 2 botol) Rp69.000. Lebih hemat ambil 4 botol cuma Rp99.000.',produk:namaProduk},
     {kata:'isi, ml, botolnya',jawab:'Satu botol isinya 60 ml, Kak.',produk:namaProduk},
     {kata:'garansi, rusak, tidak sesuai, kurang',jawab:'Setelah paket diterima silakan cek isinya, Kak. Jika ada produk yang tidak sesuai, rusak, atau kurang, segera hubungi admin untuk klaim garansi.',produk:namaProduk},
     {kata:'batal, ubah pesanan, retur',jawab:'Kalau ingin membatalkan atau mengubah pesanan, informasikan sebelum paket dikirim ya, Kak. Paket yang ditolak/diretur tanpa alasan jelas dapat dikenakan biaya retur ekspedisi.',produk:namaProduk}];
