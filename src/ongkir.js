@@ -49,10 +49,17 @@ async function cekOngkir(S, tujuan) {
         Math.round(hasil.ongkir * (Number(S.promoOngkirPersen) || 0) / 100)));
     }
     const total = Number(S.price) + hasil.ongkir - potongan;
-    const text = `Ongkir SPX ke ${hasil.label}: Rp${hasil.ongkir.toLocaleString('id-ID')}` +
-      (hasil.etd ? ` (estimasi ${hasil.etd})` : '') + '.' +
-      (potongan ? ` Ada promo potongan ongkir Rp${potongan.toLocaleString('id-ID')}.` : '') +
-      ` Total dengan ${S.productName} Rp${total.toLocaleString('id-ID')}, Kak.`;
+    const kotaTujuan = String(hasil.label).split(',').slice(-2, -1)[0]?.trim() || hasil.label;
+    const ongkirBersih = hasil.ongkir - potongan;
+    const text = /kemiri/i.test(S.productName || '')
+      ? `Ongkir SPX ke ${kotaTujuan}: Rp${hasil.ongkir.toLocaleString('id-ID')}.\n` +
+        `Total dengan ${S.productName} jika beli 1 gratis 1 Rp${(69000 + ongkirBersih).toLocaleString('id-ID')}. ` +
+        `Jika beli 4 Rp${(99000 + ongkirBersih).toLocaleString('id-ID')}, lebih hemat, Kak.\n` +
+        `Kakak mau ambil yang beli 1 gratis 1 atau yang 4 botol sekalian biar lebih hemat?`
+      : `Ongkir SPX ke ${hasil.label}: Rp${hasil.ongkir.toLocaleString('id-ID')}` +
+        (hasil.etd ? ` (estimasi ${hasil.etd})` : '') + '.' +
+        (potongan ? ` Ada promo potongan ongkir Rp${potongan.toLocaleString('id-ID')}.` : '') +
+        ` Total dengan ${S.productName} Rp${total.toLocaleString('id-ID')}, Kak. Mau aku catatkan ordernya?`;
     cache[ck] = { at: Date.now(), text };
     saveCache(cache);
     return text;
