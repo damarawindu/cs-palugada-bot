@@ -12,6 +12,7 @@ createServer().listen(PORT, process.env.HOST || '127.0.0.1', () => {
     console.log('Peringatan: DASHBOARD_TOKEN kosong. Jangan buka dashboard ini ke internet sebelum mengisinya di .env.');
 });
 
+manager.startFollowupLoop();
 for (const n of manager.loadNumbers()) {
   if (n.enabled !== false) manager.startNumber(n.phone).catch((e) =>
     console.error('Gagal start', n.phone, e.message));
