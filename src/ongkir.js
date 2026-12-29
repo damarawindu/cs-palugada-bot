@@ -111,25 +111,53 @@ async function roApi(pathname, opts = {}) {
   return json;
 }
 async function roCariId(q) {
-  const r = await roApi('/destination/domestic-destination?search=' + encodeURIComponent(q) + '&limit=1&offset=0');
-  const d = (r.data || [])[0];
-  return d ? { id: d.id, label: d.label || d.text || q } : null;
+  const bersih = String(q).toLowerCase()
+    .replace(/\b(kec|kecamatan|kab|kabupaten|kota|desa|kel|kelurahan)\b/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  const kandidat = [bersih, bersih.split(' ').slice(-2).join(' '), bersih.split(' ').pop()];
+  for (const kata of [...new Set(kandidat)]) {
+    if (!kata || kata.length < 3) continue;
+    const r = await roApi('/destination/domestic-destination?search=' + encodeURIComponent(kata) + '&limit=5&offset=0');
+    const list = r.data || [];
+    const d = list.find((x) => String(x.label || x.text || '').toLowerCase().includes(bersih)) || list[0];
+    if (d) return { id: d.id, label: d.label || d.text || q };
+  }
+  return null;
+}
+async function roDaftarTujuan(q) {
+  const bersih = String(q).toLowerCase()
+    .replace(/\b(kec|kecamatan|kab|kabupaten|kota|desa|kel|kelurahan)\b/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  const hasil = [];
+  for (const kata of [...new Set([bersih, bersih.split(' ').slice(-2).join(' '), bersih.split(' ').pop()])]) {
+    if (!kata || kata.length < 3) continue;
+    const r = await roApi('/destination/domestic-destination?search=' + encodeURIComponent(kata) + '&limit=10&offset=0');
+    for (const d of r.data || [])
+      if (!hasil.find((x) => x.id === d.id)) hasil.push({ id: d.id, label: d.label || d.text || q });
+    if (hasil.length >= 5) break;
+  }
+  return hasil;
 }
 async function cekOngkirRaja(S, tujuan) {
   const asal = await roCariId((S.originDistrict || 'Metro Pusat') + ' ' + (S.originCity || 'Metro'));
-  const dest = await roCariId(tujuan);
-  if (!asal || !dest) return null;
-  const body = new URLSearchParams({
-    origin: String(asal.id), destination: String(dest.id),
-    weight: String(Number(S.weightGram) || 1000), courier: 'spx', price: 'lowest',
-  });
-  const r = await roApi('/calculate/domestic-cost', {
-    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body,
-  });
-  const rows = (r.data || []).filter((x) => String(x.code || x.courier_code || 'spx').toLowerCase().includes('spx'));
-  const row = (rows.length ? rows : r.data || []).sort((a, b) => (a.cost || 0) - (b.cost || 0))[0];
-  if (!row || !row.cost) return null;
-  return { ongkir: Number(row.cost), etd: row.etd || '', label: dest.label };
+  if (!asal) return null;
+  // Coba beberapa kandidat tujuan: SPX kadang tidak melayani id pertama
+  // (mis. kabupaten) tapi melayani kecamatan di dalamnya.
+  for (const dest of (await roDaftarTujuan(tujuan)).slice(0, 5)) {
+    try {
+      const body = new URLSearchParams({
+        origin: String(asal.id), destination: String(dest.id),
+        weight: String(Number(S.weightGram) || 1000), courier: 'spx', price: 'lowest',
+      });
+      const r = await roApi('/calculate/domestic-cost', {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body,
+      });
+      const rows = (r.data || []).filter((x) => String(x.code || x.courier_code || 'spx').toLowerCase().includes('spx'));
+      const row = (rows.length ? rows : r.data || []).sort((a, b) => (a.cost || 0) - (b.cost || 0))[0];
+      if (row && row.cost) return { ongkir: Number(row.cost), etd: row.etd || '', label: dest.label };
+    } catch (e) { /* coba kandidat berikutnya */ }
+  }
+  return null;
 }
 
 module.exports = { cekOngkir, cekOngkirRaja };
