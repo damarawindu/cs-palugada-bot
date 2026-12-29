@@ -31,7 +31,13 @@ async function cekOngkir(S, tujuan) {
   const q = String(tujuan || '').trim().toLowerCase();
   if (q.length < 3) return null;
   const cache = loadCache();
-  const ck = q + '|' + (S.courierEast||'') + (S.courierWest||'') + '|' + (S.promoOngkirRp||0) + '|' + (S.promoOngkirPersen||0);
+  // Kunci cache wajib mencakup semua yang mengubah angka/teks jawaban:
+  // berat & harga produk (beda nomor = beda produk), asal kirim, ekspedisi, promo.
+  // Awalan v2 membuang entri lama yang kuncinya belum mencakup berat/harga.
+  const ck = ['v2', q, Number(S.weightGram) || 300, S.productName || '', Number(S.price) || 0,
+    S.originProvince || '', S.originCity || '', S.originDistrict || '',
+    S.courierEast || '', S.courierWest || '',
+    S.promoOngkirRp || 0, S.promoOngkirPersen || 0, S.promoMinBelanja || 0].join('|');
   const hit = cache[ck];
   if (hit && Date.now() - hit.at < 7 * 24 * 3600 * 1000) return hit.text;
   const loc = await api('/locations/search?q=' + encodeURIComponent(q) + '&limit=1');
