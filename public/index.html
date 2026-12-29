@@ -115,6 +115,8 @@ code{background:#eef1f4;padding:2px 7px;border-radius:6px}
 
 <section class="page" id="page-produk">
 <div class="top"><div><h1>Produk</h1><p>Isi sendiri produk tokomu. Bot langsung memakai daftar ini untuk menjawab harga, katalog, dan order.</p></div></div>
+<div class="card"><h2>Preset siap pakai</h2><div class="sub">Sekali klik: produk, knowledge, sapaan, dan asal kirim langsung terisi</div>
+<p><button class="btn" onclick="presetKemiri()">Pasang preset Minyak Kemiri Bakar</button></p></div>
 <div class="card"><h2>Daftar produk</h2><div class="sub">Produk pertama jadi produk utama untuk ongkir &amp; promo</div>
 <div id="productList"></div></div>
 <div class="card"><h2>Tambah produk</h2><div class="sub">Nama, harga, keterangan singkat, stok (boleh kosong)</div>
@@ -508,6 +510,36 @@ async function uploadPhoto(nama,input){
 async function delProduct(i){
   settings.products=(settings.products||[]).filter((_,x)=>x!==i);
   saveProducts();
+}
+
+
+async function presetKemiri(){
+  if(!confirm('Pasang preset Minyak Kemiri Bakar? Produk dan knowledge kemiri akan ditambahkan, sapaan dan asal kirim diganti.'))return;
+  const produk=[
+    {nama:'Minyak Kemiri Bakar Beli 1 Gratis 1',harga:69000,keterangan:'2 botol x 60 ml, 100% bahan alami',stok:'',berat:250},
+    {nama:'Minyak Kemiri Bakar 4 Botol',harga:99000,keterangan:'4 botol x 60 ml, lebih hemat',stok:'',berat:450}];
+  const namaProduk=produk[0].nama;
+  const knowledge=[
+    {kata:'manfaat, khasiat, fungsi, buat apa',jawab:'Minyak Kemiri Bakar Asli diformulasikan untuk membantu mempercepat pertumbuhan rambut, mengatasi kerontokan & kebotakan, menebalkan rambut secara alami, menghitamkan & melembabkan rambut, dan menjaga kulit kepala tetap sehat. 100% bahan alami, Kak.',produk:namaProduk},
+    {kata:'cara pakai, pakainya, penggunaan, berapa kali',jawab:'Cara pakainya: oleskan minyak secukupnya ke kulit kepala dan rambut, pijat lembut 2-3 menit, diamkan 30-60 menit atau semalaman, lalu keramas sampai bersih. Pakai 2-3 kali seminggu untuk hasil maksimal, Kak.',produk:namaProduk},
+    {kata:'pria, wanita, cewek, cowok, hijab',jawab:'Bisa untuk pria maupun wanita, Kak. Aman untuk semua jenis rambut, termasuk rambut berhijab atau yang sering terkena pomade/helm.',produk:namaProduk},
+    {kata:'uban, hitam',jawab:'Bisa membantu menghitamkan rambut dan mengatasi uban, Kak, sekaligus melembabkan.',produk:namaProduk},
+    {kata:'tipis, botak, rontok',jawab:'Produk ini memang untuk membantu mengatasi rambut tipis, kerontokan, dan kebotakan, Kak. Membantu menebalkan rambut secara alami.',produk:namaProduk},
+    {kata:'aman, efek samping, alami, hamil, menyusui, anak',jawab:'100% bahan alami, aman tanpa efek samping, Kak. Aman juga untuk ibu hamil, menyusui, dan anak-anak.',produk:namaProduk},
+    {kata:'isi, ml, botolnya',jawab:'Satu botol isinya 60 ml, Kak.',produk:namaProduk},
+    {kata:'garansi, rusak, tidak sesuai, kurang',jawab:'Setelah paket diterima silakan cek isinya, Kak. Jika ada produk yang tidak sesuai, rusak, atau kurang, segera hubungi admin untuk klaim garansi.',produk:namaProduk},
+    {kata:'batal, ubah pesanan, retur',jawab:'Kalau ingin membatalkan atau mengubah pesanan, informasikan sebelum paket dikirim ya, Kak. Paket yang ditolak/diretur tanpa alasan jelas dapat dikenakan biaya retur ekspedisi.',produk:namaProduk}];
+  const patch={
+    products:[...(settings.products||[]).filter(p=>!p.nama.includes('Kemiri')),...produk],
+    knowledge:[...(settings.knowledge||[]).filter(k=>k.produk!==namaProduk),...knowledge],
+    productName:namaProduk, price:69000,
+    greeting:'Halo Kak, perkenalkan aku Siska, admin Distributor Resmi Minyak Kemiri Bakar. Terima kasih sudah menghubungi kami. Mau tanya-tanya dulu atau langsung order, Kak?',
+    origin:'Metro, Lampung', originProvince:'Lampung', originCity:'Metro', originDistrict:'Metro Pusat',
+    expeditions:'SPX, J&T, SAP', payment:'COD dan transfer'};
+  Object.assign(settings,patch);
+  await api('/api/settings',{method:'POST',body:JSON.stringify(patch)});
+  alert('Preset kemiri bakar terpasang. Tinggal kunci nomor ke produknya di menu Nomor WhatsApp, dan unggah foto produk bila ada.');
+  load();
 }
 
 load();setInterval(load,15000);
