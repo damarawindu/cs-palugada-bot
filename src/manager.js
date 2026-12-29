@@ -232,7 +232,7 @@ async function startNumber(phone) {
         text.toLowerCase().match(/kirim ke\s+([a-z ]{3,30})/);
       if (ongkirMatch && process.env.AGENWEBSITE_API_KEY) {
         try {
-          const t = await cekOngkir(S, ongkirMatch[1].replace(/\b(kak|berapa|brp|ya|dong)\b/g, '').trim());
+          const t = await cekOngkir({ ...S, weightGram: (S.products||[])[0]?.berat || S.weightGram }, ongkirMatch[1].replace(/\b(kak|berapa|brp|ya|dong)\b/g, '').trim());
           if (t) reply = { text: t };
         } catch (e) { /* jatuh ke otak biasa */ }
       }
@@ -377,7 +377,7 @@ function startFollowupLoop() {
         if (s.state.step !== 'chat' && diam >= batas) {
           pesan = isiTemplate(S.followupOrderText, ES);
           label = '(follow-up order belum selesai)';
-        } else if (s.state.step === 'chat' && s.askedPrice && diam >= 24 * 3600 * 1000) {
+        } else if (s.state.step === 'chat' && s.askedPrice && diam >= (Number(S.followupChatHours) || 24) * 3600 * 1000) {
           pesan = isiTemplate(S.followupChatText, ES);
           label = '(follow-up tanya harga)';
         }

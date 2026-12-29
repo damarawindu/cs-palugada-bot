@@ -1,13 +1,8 @@
 {
-  "version": "2.2.1",
+  "version": "2.3.0",
   "files": {
-    "src/brain.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/brain.js",
-    "src/dashboard.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/dashboard.js",
-    "src/index.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/index.js",
     "src/manager.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/manager.js",
-    "src/ongkir.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/ongkir.js",
     "src/settings.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/settings.js",
-    "src/updater.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/updater.js",
     "public/index.html": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/public/index.html"
   }
 }

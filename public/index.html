@@ -120,6 +120,7 @@ code{background:#eef1f4;padding:2px 7px;border-radius:6px}
 <div class="card"><h2>Tambah produk</h2><div class="sub">Nama, harga, keterangan singkat, stok (boleh kosong)</div>
 <div class="row"><div style="flex:2"><label>Nama produk</label><input id="pNama" placeholder="cth: Kalung Titanium Model A"></div>
 <div style="flex:1"><label>Harga (Rp)</label><input id="pHarga" type="number" min="0" placeholder="99000"></div>
+<div style="flex:1"><label>Berat paket (gram)</label><input id="pBerat" type="number" min="1" placeholder="cth: 300"></div>
 <div style="flex:1"><label>Stok</label><input id="pStok" type="number" min="0" placeholder="kosong = tidak ditampilkan"></div></div>
 <label>Keterangan</label><input id="pKet" placeholder="cth: ori, anti karat, panjang 45 cm">
 <p><button class="btn" onclick="addProduct()">Tambah produk</button></p></div>
@@ -160,6 +161,8 @@ code{background:#eef1f4;padding:2px 7px;border-radius:6px}
 <button class="btn" onclick="saveHours()">Simpan jam</button></div>
 <div class="row" style="justify-content:space-between;margin-top:14px"><div><b>Follow-up order belum selesai</b><div class="muted">Ingatkan sekali pelanggan yang berhenti di tengah order (hanya yang sudah chat duluan)</div></div>
 <button class="btn ghost" id="followupBtn" onclick="toggleFollowup()">Nonaktif</button></div>
+<div class="row"><div style="flex:1"><label>Follow-up order setelah (jam)</label><input id="fuOrderHours" type="number" min="1" max="168"></div>
+<div style="flex:1"><label>Follow-up tanya-tanya setelah (jam)</label><input id="fuChatHours" type="number" min="1" max="336"></div></div>
 <label>Kalimat follow-up order belum selesai</label>
 <textarea id="fuOrder" rows="2"></textarea>
 <label>Kalimat follow-up tanya-tanya lalu hilang (24 jam)</label>
@@ -421,6 +424,8 @@ function renderPerilaku(){
   document.getElementById('followupBtn').textContent=settings.followupOn?'Aktif':'Nonaktif';
   if(document.activeElement.id!=='fuOrder')document.getElementById('fuOrder').value=settings.followupOrderText||'';
   if(document.activeElement.id!=='fuChat')document.getElementById('fuChat').value=settings.followupChatText||'';
+  if(document.activeElement.id!=='fuOrderHours')document.getElementById('fuOrderHours').value=settings.followupHours||3;
+  if(document.activeElement.id!=='fuChatHours')document.getElementById('fuChatHours').value=settings.followupChatHours||24;
   if(document.activeElement.id!=='aiStart')document.getElementById('aiStart').value=settings.aiStart||'06:00';
   if(document.activeElement.id!=='aiEnd')document.getElementById('aiEnd').value=settings.aiEnd||'23:00';
 }
@@ -429,7 +434,9 @@ async function toggleHours(){settings.aiHoursOn=!settings.aiHoursOn;
 async function toggleCsat(){settings.csatOn=!settings.csatOn;
   await api('/api/settings',{method:'POST',body:JSON.stringify({csatOn:settings.csatOn})});renderPerilaku();}
 async function saveFollowupText(){
-  const patch={followupOrderText:document.getElementById('fuOrder').value,
+  const patch={followupHours:Number(document.getElementById('fuOrderHours').value)||3,
+    followupChatHours:Number(document.getElementById('fuChatHours').value)||24,
+    followupOrderText:document.getElementById('fuOrder').value,
     followupChatText:document.getElementById('fuChat').value};
   Object.assign(settings,patch);
   await api('/api/settings',{method:'POST',body:JSON.stringify(patch)});
@@ -468,7 +475,7 @@ function renderProducts(){
   const list=settings.products||[];
   document.getElementById('productList').innerHTML=list.length?'<table>'+list.map((p,i)=>
    `<tr><td><b>${esc(p.nama)}</b>${i===0?' <span class="tag baru">utama</span>':''}<br><span class="muted">${esc(p.keterangan||'')}</span></td>
-    <td>Rp${Number(p.harga).toLocaleString('id-ID')}</td><td>${p.stok!==''&&p.stok!=null?'Stok '+esc(p.stok):''}</td>
+    <td>Rp${Number(p.harga).toLocaleString('id-ID')}<br><span class="muted">${p.berat||300} gram</span></td><td>${p.stok!==''&&p.stok!=null?'Stok '+esc(p.stok):''}</td>
     <td><label class="btn ghost" style="cursor:pointer">${p.foto?'Ganti foto':'Tambah foto'}<input type="file" accept="image/*" style="display:none" onchange="uploadPhoto('${esc(p.nama)}',this)"></label>
     <button class="btn danger" onclick="delProduct(${i})">Hapus</button></td></tr>`).join('')+'</table>'
    :'<p class="muted">Belum ada produk. Tambahkan di bawah, misalnya kalung pilotmu.</p>';
@@ -486,8 +493,8 @@ async function addProduct(){
   if(!nama||!harga)return alert('Isi nama produk dan harganya dulu.');
   settings.products=[...(settings.products||[]),{nama,harga,
     keterangan:document.getElementById('pKet').value.trim(),
-    stok:document.getElementById('pStok').value}];
-  ['pNama','pHarga','pKet','pStok'].forEach(id=>document.getElementById(id).value='');
+    stok:document.getElementById('pStok').value,berat:Number(document.getElementById('pBerat').value)||300}];
+  ['pNama','pHarga','pKet','pStok','pBerat'].forEach(id=>document.getElementById(id).value='');
   saveProducts();
 }
 async function uploadPhoto(nama,input){
