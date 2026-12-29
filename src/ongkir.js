@@ -40,6 +40,23 @@ async function cekOngkir(S, tujuan) {
     S.promoOngkirRp || 0, S.promoOngkirPersen || 0, S.promoMinBelanja || 0].join('|');
   const hit = cache[ck];
   if (hit && Date.now() - hit.at < 7 * 24 * 3600 * 1000) return hit.text;
+  if (process.env.RAJAONGKIR_API_KEY) {
+    const hasil = await cekOngkirRaja(S, q);
+    if (!hasil) return null;
+    let potongan = 0;
+    if (!S.promoMinBelanja || Number(S.price) >= Number(S.promoMinBelanja)) {
+      potongan = Math.min(hasil.ongkir, Math.max(Number(S.promoOngkirRp) || 0,
+        Math.round(hasil.ongkir * (Number(S.promoOngkirPersen) || 0) / 100)));
+    }
+    const total = Number(S.price) + hasil.ongkir - potongan;
+    const text = `Ongkir SPX ke ${hasil.label}: Rp${hasil.ongkir.toLocaleString('id-ID')}` +
+      (hasil.etd ? ` (estimasi ${hasil.etd})` : '') + '.' +
+      (potongan ? ` Ada promo potongan ongkir Rp${potongan.toLocaleString('id-ID')}.` : '') +
+      ` Total dengan ${S.productName} Rp${total.toLocaleString('id-ID')}, Kak.`;
+    cache[ck] = { at: Date.now(), text };
+    saveCache(cache);
+    return text;
+  }
   const loc = await api('/locations/search?q=' + encodeURIComponent(q) + '&limit=1');
   const dest = (loc.data || [])[0];
   if (!dest) return null;
@@ -75,4 +92,37 @@ async function cekOngkir(S, tujuan) {
   return text;
 }
 
-module.exports = { cekOngkir };
+
+// RajaOngkir (Komerce) — hanya SPX yang dicek ke pelanggan.
+const RO = 'https://rajaongkir.komerce.id/api/v1';
+async function roApi(pathname, opts = {}) {
+  const key = process.env.RAJAONGKIR_API_KEY || '';
+  if (!key) throw new Error('RAJAONGKIR_API_KEY belum diisi');
+  const res = await fetch(RO + pathname, { ...opts, headers: { key, ...(opts.headers || {}) } });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error('RajaOngkir ' + res.status);
+  return json;
+}
+async function roCariId(q) {
+  const r = await roApi('/destination/domestic-destination?search=' + encodeURIComponent(q) + '&limit=1&offset=0');
+  const d = (r.data || [])[0];
+  return d ? { id: d.id, label: d.label || d.text || q } : null;
+}
+async function cekOngkirRaja(S, tujuan) {
+  const asal = await roCariId((S.originDistrict || 'Metro Pusat') + ' ' + (S.originCity || 'Metro'));
+  const dest = await roCariId(tujuan);
+  if (!asal || !dest) return null;
+  const body = new URLSearchParams({
+    origin: String(asal.id), destination: String(dest.id),
+    weight: String(Number(S.weightGram) || 1000), courier: 'spx', price: 'lowest',
+  });
+  const r = await roApi('/calculate/domestic-cost', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body,
+  });
+  const rows = (r.data || []).filter((x) => String(x.code || x.courier_code || 'spx').toLowerCase().includes('spx'));
+  const row = (rows.length ? rows : r.data || []).sort((a, b) => (a.cost || 0) - (b.cost || 0))[0];
+  if (!row || !row.cost) return null;
+  return { ongkir: Number(row.cost), etd: row.etd || '', label: dest.label };
+}
+
+module.exports = { cekOngkir, cekOngkirRaja };

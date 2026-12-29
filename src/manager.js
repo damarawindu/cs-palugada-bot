@@ -230,7 +230,7 @@ async function startNumber(phone) {
       let reply = null;
       const ongkirMatch = text.toLowerCase().match(/ongk(?:ir|r)[^a-z]*ke\s+([a-z ]{3,30})/) ||
         text.toLowerCase().match(/kirim ke\s+([a-z ]{3,30})/);
-      if (ongkirMatch && process.env.AGENWEBSITE_API_KEY) {
+      if (ongkirMatch && (process.env.RAJAONGKIR_API_KEY || process.env.AGENWEBSITE_API_KEY)) {
         try {
           const t = await cekOngkir({ ...S, weightGram: (S.products||[])[0]?.berat || S.weightGram }, ongkirMatch[1].replace(/\b(kak|berapa|brp|ya|dong)\b/g, '').trim());
           if (t) reply = { text: t };
@@ -241,6 +241,15 @@ async function startNumber(phone) {
           ? await llm(S, s.history)
           : ruleReply(text, s.state, S);
       } catch (e) { reply = ruleReply(text, s.state, S); }
+      // Mode Aturan mentok -> AI inisiatif menjawab sebaik-baiknya,
+      // tetap mengarah ke produk, tidak mengarang harga/promo/garansi.
+      if (reply.escalate && S.brainMode !== 'llm' && S.fallbackAi !== false && llmReady(S.provider)) {
+        try {
+          const ai = await llm({ ...S, extraRules: (S.extraRules || '') +
+            '\nPertanyaan pelanggan di luar aturan. Jawab sebaik-baiknya dari data produk dan pengetahuan toko, tetap mengarah ke produk. Jangan mengarang harga, promo, garansi, stok, atau janji hasil. Kalau benar-benar tidak tahu, akhiri dengan [ESKALASI].' }, s.history);
+          if (ai && ai.text) reply = ai;
+        } catch (e) { /* tetap eskalasi */ }
+      }
       if (!reply.text) continue;
       s.history.push({ from: 'bot', text: reply.text });
       await sock.sendPresenceUpdate('composing', jid).catch(() => {});
