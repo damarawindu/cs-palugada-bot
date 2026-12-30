@@ -229,27 +229,65 @@ async function startNumber(phone) {
       }
       let reply = null;
       const low = text.toLowerCase();
-      const ongkirMatch = low.match(/ongk(?:ir|r)[^a-z]*ke\s+([a-z ]{3,40})/) ||
-        low.match(/kirim ke\s+([a-z ]{3,40})/) ||
-        (s.awaitKecamatan ? [null, (s.awaitKecamatan + ' ' + low).trim()] : null) ||
-        (/ongk(ir|r)|ongkos kirim|biaya kirim/.test(low) ? [null, ''] : null);
-      if (ongkirMatch && (process.env.RAJAONGKIR_API_KEY || process.env.AGENWEBSITE_API_KEY)) {
-        const tujuan = ongkirMatch[1].replace(/\b(kak|berapa|brp|ya|dong)\b/g, '').trim();
-        try {
-          const t = await cekOngkir({ ...S, weightGram: (S.products||[])[0]?.berat || S.weightGram }, tujuan);
-          if (t) { reply = { text: t }; s.awaitKecamatan = null; }
-        } catch (e) { console.error('Cek ongkir gagal:', e.message); }
-        if (!reply && !s.awaitKecamatan) {
-          // Belum ada tujuan / tujuan terlalu umum: tanya kecamatannya,
-          // jawaban pelanggan berikutnya langsung dicek ongkirnya.
-          s.awaitKecamatan = tujuan.replace(/\b(kec|kecamatan|kab|kabupaten|kota)\b/g, '').trim();
-          reply = { text: s.awaitKecamatan
-            ? `Kecamatannya apa, Kak? Biar ongkir SPX ke ${s.awaitKecamatan} aku cekkan yang pas 😊`
-            : 'Siap, aku cekkan ongkirnya ya, Kak 😊 Kakak tinggal di kecamatan dan kabupaten mana?' };
-        } else if (!reply) {
-          s.awaitKecamatan = null;
-          reply = { text: 'Sebentar ya Kak, ongkir ke kecamatan itu aku cekkan ke admin dulu biar tidak salah. Totalnya dikonfirmasi sebelum kirim.' };
+      // ALUR ONGKIR (sistem, bukan Gemini):
+      // 1) Pelanggan tanya ongkir -> kalau tujuan jelas langsung cek SPX.
+      // 2) Tujuan belum jelas -> bot tanya kecamatan+kabupaten, status menunggu.
+      // 3) Pelanggan menjawab tujuan -> langsung cek, jawab total + pilihan paket.
+      // 4) Tarif tidak ada -> admin konfirmasi, tidak mengarang angka.
+      // Pertanyaan lain saat menunggu membatalkan status menunggu.
+      const tanyaOngkir = /ongk(ir|r)|ongkos kirim|biaya kirim/.test(low);
+      const alamatLengkap = /\b(kec|kecamatan|kab|kabupaten|desa|kelurahan)\b/.test(low) && low.length > 12;
+      const tanyaEstimasi = /berapa hari|brp hari|estimasi|sampai.*hari|hari.*sampai/.test(low);
+      const tujuanLangsung = (low.match(/ongk(?:ir|r)[^a-z]*ke\s+([a-z ,]{3,50})/) ||
+        low.match(/kirim ke\s+([a-z ,]{3,50})/) || [])[1];
+      const pertanyaanLain = /harga|berapa|manfaat|cara|pakai|foto|cod|ready|stok|garansi|asli|ori/.test(low) && !tanyaOngkir;
+      let tujuanOngkir = null;
+      if (tujuanLangsung) tujuanOngkir = tujuanLangsung;
+      else if (s.awaitTujuan && !pertanyaanLain) tujuanOngkir = ((s.awaitTujuan.kab || '') + ' ' + low).trim();
+      else if (alamatLengkap) tujuanOngkir = low;
+      else if (tanyaEstimasi) tujuanOngkir = low.replace(/.*?(ke|di)\s+/, '');
+      else if (tanyaOngkir) tujuanOngkir = '';
+      if (pertanyaanLain) s.awaitTujuan = null;
+      if (tujuanOngkir !== null && (process.env.RAJAONGKIR_API_KEY || process.env.AGENWEBSITE_API_KEY)) {
+        const tujuan = tujuanOngkir.replace(/\b(kak|berapa|brp|ya|dong|ongkir|ongkirnya)\b/g, '').replace(/\s+/g, ' ').trim();
+        if (tujuan) {
+          try {
+            const t = await cekOngkir({ ...S, weightGram: (S.products||[])[0]?.berat || S.weightGram }, tujuan);
+            if (t && t.ambigu) {
+              s.awaitTujuan = { kab: '' };
+              reply = { text: 'Desanya ada di kecamatan dan kabupaten mana, Kak? Nama desa yang sama ada di beberapa daerah, biar ongkir SPX-nya aku cekkan yang pas 😊' };
+            } else if (t) { reply = { text: t }; s.awaitTujuan = null; }
+          } catch (e) { console.error('Cek ongkir gagal:', e.message); }
         }
+        if (!reply) {
+          const kab = tujuan.replace(/\b(kec|kecamatan|kab|kabupaten|kota)\b/g, '').trim();
+          if (!s.awaitTujuan) {
+            s.awaitTujuan = { kab };
+            reply = { text: kab
+              ? `Kecamatannya apa, Kak? Biar ongkir SPX ke ${kab} aku cekkan yang pas 😊`
+              : 'Siap, aku cekkan ongkirnya ya, Kak 😊 Kakak tinggal di kecamatan dan kabupaten mana?' };
+          } else {
+            s.awaitTujuan = null;
+            reply = { text: 'Sebentar ya Kak, ongkir ke daerah itu aku cekkan ke admin dulu biar tidak salah 😊 Totalnya dikonfirmasi sebelum kirim. Sambil menunggu, Kakak mau ambil promo beli 1 gratis 1 atau yang 4 botol lebih hemat?' };
+          }
+        }
+      }
+      // Chat pertama / minta info: kirim foto produk + manfaat, seperti
+      // template admin, baru ditutup pertanyaan pilihan paket.
+      const chatPertama = (s.history || []).length <= 2;
+      const mintaInfo = /info lebih lanjut|info produk|minta info|halo|hai|selamat|assalamu|permisi/.test(low) &&
+        !/harga|berapa|ongkir|cod|order|pesan|beli/.test(low);
+      if (!reply && chatPertama && mintaInfo && !s.sudahInfo) {
+        s.sudahInfo = true;
+        const p = (S.products || [])[0];
+        const fotos = p?.fotos?.length ? p.fotos : (p?.foto ? [p.foto] : []);
+        const manfaat = (S.knowledge || []).find((k) => /manfaat/.test(k.kata || ''))?.jawab || '';
+        reply = {
+          text: `Halo Kak, perkenalkan aku Siska, admin Distributor Resmi ${S.productName} 😊\n` +
+            (manfaat ? manfaat + '\n' : '') +
+            `Lagi promo beli 1 gratis 1 Rp69.000, atau 4 botol Rp99.000 lebih hemat, Kak. Kakak mau ambil yang mana?`,
+          images: fotos,
+        };
       }
       if (!reply) try {
         reply = S.brainMode === 'llm'
