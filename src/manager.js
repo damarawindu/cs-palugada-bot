@@ -228,9 +228,11 @@ async function startNumber(phone) {
         continue;
       }
       let reply = null;
-      const ongkirMatch = text.toLowerCase().match(/ongk(?:ir|r)[^a-z]*ke\s+([a-z ]{3,40})/) ||
-        text.toLowerCase().match(/kirim ke\s+([a-z ]{3,40})/) ||
-        (s.awaitKecamatan ? [null, s.awaitKecamatan + ' ' + text.toLowerCase()] : null);
+      const low = text.toLowerCase();
+      const ongkirMatch = low.match(/ongk(?:ir|r)[^a-z]*ke\s+([a-z ]{3,40})/) ||
+        low.match(/kirim ke\s+([a-z ]{3,40})/) ||
+        (s.awaitKecamatan ? [null, (s.awaitKecamatan + ' ' + low).trim()] : null) ||
+        (/ongk(ir|r)|ongkos kirim|biaya kirim/.test(low) ? [null, ''] : null);
       if (ongkirMatch && (process.env.RAJAONGKIR_API_KEY || process.env.AGENWEBSITE_API_KEY)) {
         const tujuan = ongkirMatch[1].replace(/\b(kak|berapa|brp|ya|dong)\b/g, '').trim();
         try {
@@ -238,10 +240,12 @@ async function startNumber(phone) {
           if (t) { reply = { text: t }; s.awaitKecamatan = null; }
         } catch (e) { console.error('Cek ongkir gagal:', e.message); }
         if (!reply && !s.awaitKecamatan) {
-          // Tujuan terlalu umum (kabupaten/kota): tanya kecamatannya,
+          // Belum ada tujuan / tujuan terlalu umum: tanya kecamatannya,
           // jawaban pelanggan berikutnya langsung dicek ongkirnya.
           s.awaitKecamatan = tujuan.replace(/\b(kec|kecamatan|kab|kabupaten|kota)\b/g, '').trim();
-          reply = { text: `Kecamatannya apa, Kak? Biar ongkir SPX ke ${s.awaitKecamatan} aku cekkan yang pas.` };
+          reply = { text: s.awaitKecamatan
+            ? `Kecamatannya apa, Kak? Biar ongkir SPX ke ${s.awaitKecamatan} aku cekkan yang pas 😊`
+            : 'Siap, aku cekkan ongkirnya ya, Kak 😊 Kakak tinggal di kecamatan dan kabupaten mana?' };
         } else if (!reply) {
           s.awaitKecamatan = null;
           reply = { text: 'Sebentar ya Kak, ongkir ke kecamatan itu aku cekkan ke admin dulu biar tidak salah. Totalnya dikonfirmasi sebelum kirim.' };

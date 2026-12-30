@@ -1,6 +1,7 @@
 {
-  "version": "2.8.0",
+  "version": "2.8.1",
   "files": {
+    "src/manager.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/manager.js",
     "src/brain.js": "https://raw.githubusercontent.com/damarawindu/cs-palugada-bot/main/src/brain.js"
   }
 }

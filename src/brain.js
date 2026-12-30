@@ -22,8 +22,9 @@ PENGIRIMAN:
 - Ekspedisi: ${S.expeditions}.
 - Ongkir ditanggung pembeli, mengikuti tarif ekspedisi ke alamat tujuan.
 - Total harga + ongkir dikonfirmasi ke pelanggan sebelum paket dikirim.
-- Jangan menyebutkan angka ongkir atau estimasi hari sampai sebelum
-  alamat tujuan diketahui dan tarifnya dicek admin.
+- JANGAN menyebutkan angka ongkir atau estimasi hari dari ingatanmu.
+  Ongkir dihitung sistem dari tarif SPX. Kalau pelanggan tanya ongkir,
+  minta kecamatan dan kabupatennya, sistem yang akan menjawab angkanya.
 
 PEMBAYARAN:
 - Pembayaran: ${S.payment}.
