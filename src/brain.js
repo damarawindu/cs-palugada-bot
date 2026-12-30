@@ -119,7 +119,7 @@ function ruleReply(raw, state, S) {
     const keys = String(k.kata || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
     const cocok = keys.some((key) => t.includes(key) ||
       (!key.includes(' ') && key.length >= 4 && toks.some((w) => mirip(w, key))));
-    if (cocok) return out(k.jawab);
+    if (cocok) return out(k.jawab + ' Kakak mau aku bantu orderkan sekalian? Lagi promo beli 1 gratis 1, Kak 😊');
   }
   }
   if (state.step === 'name') { state.buyerName = raw; state.step = 'address';
@@ -136,7 +136,7 @@ function ruleReply(raw, state, S) {
   if (state.step === 'chat') {
     // Banyak pertanyaan dalam satu chat: jawab semuanya sekaligus, ringkas.
     const parts = []; let unknown = false;
-    if (has(toks,'harga') || (has(toks,'berapa') && !has(toks,'ongkir'))) parts.push(`${PROD}nya ${P}, semua model sama`);
+    if (has(toks,'harga') || (has(toks,'berapa') && !has(toks,'ongkir'))) parts.push(/kemiri/i.test(PROD) ? `lagi promo beli 1 gratis 1 cuma ${P}, 4 botol Rp99.000 lebih hemat` : `${PROD}nya ${P}`);
     if (has(toks,'asli') || has(toks,'original') || has(toks,'kw') || has(toks,'palsu')) parts.push('ori, semua produk kami ori');
     if (has(toks,'cod')) parts.push('bisa COD, transfer juga bisa');
     else if (has(toks,'transfer') || has(toks,'bayar')) parts.push(`pembayaran bisa ${S.payment}`);
@@ -170,7 +170,7 @@ function ruleReply(raw, state, S) {
     const kota = ['jakarta','surabaya','bandung','semarang','yogyakarta','jogja','medan','palembang','makassar','lampung','metro','bekasi','tangerang','depok','bogor'].find((k)=>t.includes(k));
     return out(kota
       ? `Ongkir ke ${kota[0].toUpperCase()+kota.slice(1)} ikut tarif ekspedisi dari ${ORIGIN}, Kak. Aku cekkan dulu ya, totalnya dikonfirmasi sebelum kirim.`
-      : `Ongkirnya ikut tarif ekspedisi dari ${ORIGIN}, Kak. Kakak di kota/kecamatan mana? Nanti aku cekkan, totalnya dikonfirmasi dulu sebelum kirim.`);
+      : `Siap, aku cekkan ongkirnya ya, Kak 😊 Kakak tinggal di kecamatan dan kabupaten mana?`);
   }
   if (has(toks,'kirim'))
     return out(`Kami kirim dari ${ORIGIN} pakai ${EXP}, Kak.`);
@@ -181,13 +181,15 @@ function ruleReply(raw, state, S) {
     return out(`Siap Kak, aku bantu orderkan ${PROD.toLowerCase()} ori ${P}-nya. Atas nama siapa?`);
   }
   if (has(toks,'cod'))
-    return out(`Bisa COD, Kak. Transfer juga bisa.`);
+    return out(`Bisa banget COD, Kak 😊 Bayar nanti saat paket sampai. Mau aku bantu orderkan?`);
   if (has(toks,'transfer')||has(toks,'bayar'))
     return out(`Pembayarannya bisa ${S.payment}, Kak.`);
   if (has(toks,'harga')||has(toks,'berapa'))
-    return out(`${PROD}nya ${P}, Kak.`);
+    return out(/kemiri/i.test(PROD)
+      ? `Lagi promo, Kak 😊 Beli 1 gratis 1 (dapat 2 botol) cuma ${P}. Lebih hemat lagi ambil 4 botol Rp99.000. Kakak mau ambil yang mana?`
+      : `${PROD}nya ${P}, Kak. Mau aku catatkan ordernya?`);
   if (has(toks,'ready')||has(toks,'stok')||has(toks,'ada'))
-    return out(`Ready, Kak.`);
+    return out(`Ready, Kak 😊 Stoknya aman. Mau ambil promo beli 1 gratis 1 atau yang 4 botol lebih hemat?`);
   if (has(toks,'foto')||has(toks,'realpict')||has(toks,'gambar')) {
     const p = (S.products || []).find((x) => x.foto) ||
       (S.products || [])[0];
