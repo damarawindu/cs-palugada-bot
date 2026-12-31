@@ -13,6 +13,8 @@ const DEFAULTS = {
   expeditions: 'J&T, Ninja, SAP',
   payment: 'COD dan transfer',
   adminNumber: '',
+  fallbackAi: true,
+  ongkirManual: true, // true = admin cek ongkir sendiri, bot hanya menampung tujuan
   brainMode: 'rule', // 'rule' (gratis) atau 'llm'
   llmProvider: 'qwen', // qwen | gemini | openrouter | groq | deepseek | openai
   llmModel: '', // kosong = model hemat bawaan provider

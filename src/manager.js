@@ -154,13 +154,46 @@ function readLog(file, limit = 200) {
 }
 
 const instances = new Map(); // phone -> {sock, status, qrDataUrl, pairingCode, sessions, startedAt}
+// Sesi pelanggan disimpan ke data/sessions-<nomor>.json (lokal di laptop,
+// tidak pernah ikut paket update/GitHub) supaya restart/update bot tidak
+// lagi menghapus follow-up yang menunggu, status menunggu alamat ongkir,
+// dan konteks chat. Sesi lebih dari 30 hari dibuang saat dimuat.
+function sessionsFile(phone) { return path.join(DATA, `sessions-${phone}.json`); }
+function loadSessions(phone) {
+  const map = new Map();
+  try {
+    const raw = JSON.parse(fs.readFileSync(sessionsFile(phone), 'utf8'));
+    const batas = Date.now() - 30 * 24 * 3600 * 1000;
+    for (const [jid, s] of Object.entries(raw || {})) {
+      if (!s || typeof s !== 'object') continue;
+      if (s.lastAt && s.lastAt < batas) continue;
+      map.set(jid, { state: s.state || { step: 'chat' }, history: Array.isArray(s.history) ? s.history.slice(-30) : [],
+        jid, lastAt: s.lastAt || null, followedUp: Boolean(s.followedUp),
+        askedPrice: Boolean(s.askedPrice), awaitTujuan: s.awaitTujuan || null,
+        sudahInfo: Boolean(s.sudahInfo) });
+    }
+  } catch (_) { /* belum ada file sesi: mulai kosong */ }
+  return map;
+}
+function saveSessions(phone) {
+  const inst = instances.get(phone);
+  if (!inst) return;
+  try {
+    fs.mkdirSync(DATA, { recursive: true });
+    const obj = {};
+    for (const [jid, s] of inst.sessions) obj[jid] = s;
+    const file = sessionsFile(phone);
+    fs.writeFileSync(file + '.tmp', JSON.stringify(obj));
+    fs.renameSync(file + '.tmp', file);
+  } catch (e) { console.error('Simpan sesi gagal:', e.message); }
+}
 
 async function startNumber(phone) {
   phone = String(phone).replace(/\D/g, '');
   if (instances.has(phone) && instances.get(phone).status !== 'stopped')
     return statusOf(phone);
   const inst = { status: 'connecting', qrDataUrl: null, pairingCode: null,
-    sessions: new Map(), startedAt: new Date().toISOString(), sock: null };
+    sessions: loadSessions(phone), startedAt: new Date().toISOString(), sock: null };
   instances.set(phone, inst);
 
   const { state, saveCreds } = await useMultiFileAuthState(path.join(DATA, `auth-${phone}`));
@@ -213,6 +246,7 @@ async function startNumber(phone) {
       if (/harga|hrg|berapa|brp|ongkir|ongkr|cod|ready|redi/i.test(text)) s.askedPrice = true;
       s.history.push({ from: 'user', text });
       if (s.history.length > 30) s.history = s.history.slice(-30);
+      saveSessions(phone);
       if (S.aiHoursOn) {
         const now = new Date(); const cur = now.getHours() * 60 + now.getMinutes();
         const [sh, sm] = String(S.aiStart || '06:00').split(':').map(Number);
@@ -248,7 +282,17 @@ async function startNumber(phone) {
       else if (tanyaEstimasi) tujuanOngkir = low.replace(/.*?(ke|di)\s+/, '');
       else if (tanyaOngkir) tujuanOngkir = '';
       if (pertanyaanLain) s.awaitTujuan = null;
-      if (tujuanOngkir !== null && (process.env.RAJAONGKIR_API_KEY || process.env.AGENWEBSITE_API_KEY)) {
+      if (tujuanOngkir !== null && S.ongkirManual) {
+        // Mode manual: bot menampung tujuan, admin yang mengecek ongkir.
+        const tujuan = tujuanOngkir.replace(/\b(kak|berapa|brp|ya|dong|ongkir|ongkirnya)\b/g, '').replace(/\s+/g, ' ').trim();
+        if (!tujuan && !s.awaitTujuan) {
+          s.awaitTujuan = { kab: '' };
+          reply = { text: 'Siap, aku cekkan ongkirnya ya, Kak 😊 Kakak tinggal di kecamatan dan kabupaten mana?' };
+        } else {
+          s.awaitTujuan = null;
+          reply = { text: 'Baik Kak, sebentar ya aku cekkan ongkirnya dulu 😊', escalate: true, ongkirManual: tujuan || text };
+        }
+      } else if (tujuanOngkir !== null && (process.env.RAJAONGKIR_API_KEY || process.env.AGENWEBSITE_API_KEY)) {
         const tujuan = tujuanOngkir.replace(/\b(kak|berapa|brp|ya|dong|ongkir|ongkirnya)\b/g, '').replace(/\s+/g, ' ').trim();
         if (tujuan) {
           try {
@@ -296,7 +340,7 @@ async function startNumber(phone) {
       } catch (e) { reply = ruleReply(text, s.state, S); }
       // Mode Aturan mentok -> AI inisiatif menjawab sebaik-baiknya,
       // tetap mengarah ke produk, tidak mengarang harga/promo/garansi.
-      if (reply.escalate && S.brainMode !== 'llm' && S.fallbackAi !== false && llmReady(S.provider)) {
+      if (reply.escalate && !reply.ongkirManual && S.brainMode !== 'llm' && S.fallbackAi !== false && llmReady(S.provider)) {
         try {
           const ai = await llm({ ...S, extraRules: (S.extraRules || '') +
             '\nPertanyaan pelanggan di luar aturan. Jawab sebaik-baiknya dari data produk dan pengetahuan toko, tetap mengarah ke produk. Jangan mengarang harga, promo, garansi, stok, atau janji hasil. Kalau benar-benar tidak tahu, akhiri dengan [ESKALASI].' }, s.history);
@@ -336,6 +380,7 @@ async function startNumber(phone) {
         if (admin) await sock.sendMessage(`${admin}@s.whatsapp.net`,
           { text: `ESKALASI ${S.shopName}\nPelanggan: ${jid.split('@')[0]}\nPesan: ${text}` }).catch(() => {});
       }
+      saveSessions(phone);
     }
   });
   return statusOf(phone);
@@ -454,8 +499,9 @@ function startFollowupLoop() {
         s.followedUp = true;
         await inst.sock.sendMessage(s.jid, { text: pesan }).catch(() => {});
         log('chats.jsonl', { phone, jid: s.jid, in: '', out: label, admin: true });
+        saveSessions(phone);
       }
     }
   }, 10 * 60 * 1000);
 }
-module.exports = { startFollowupLoop, setNumberProduct, effectiveSettings, startNumber, stopNumber, listNumbers, addNumber, removeNumber, metrics, readLog, loadNumbers, llmReady, testReply, loadClosing, setClosingStatus, loadTickets, setTicketStatus, inbox, adminReply, setPaused, crm, analytics };
+module.exports = { startFollowupLoop, setNumberProduct, effectiveSettings, startNumber, stopNumber, listNumbers, addNumber, removeNumber, metrics, readLog, loadNumbers, llmReady, testReply, loadClosing, setClosingStatus, loadTickets, setTicketStatus, inbox, adminReply, setPaused, crm, analytics, loadSessions, saveSessions };
